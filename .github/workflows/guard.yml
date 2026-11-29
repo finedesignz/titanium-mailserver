@@ -1,0 +1,76 @@
+name: guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Strip idempotence
+        run: |
+          python3 tools/strip-sel.py --upstream-tag idempotence-check
+          test -z "$(git status --porcelain)" || { git status --short; git --no-pager diff --stat; exit 1; }
+      - name: SEL guard
+        run: python3 tools/check-no-sel.py
+      - name: Guard unit tests
+        run: python3 -m unittest discover -s tools/tests -v
+      - name: Real-tree injection
+        # Plants SEL code in the real tree and requires the guard to go red on each. The
+        # markers are assembled from parts so this file itself never contains an SPDX line.
+        run: |
+          set -eu
+          spdx=SPDX-License-Identifier
+          sel=LicenseRef-SEL
+          sb=SPDX-Snippet; sb="${sb}Begin"
+          se=SPDX-Snippet; se="${se}End"
+          out="${RUNNER_TEMP}/guard-injection.out"
+
+          expect_red() {
+            rc=0
+            python3 tools/check-no-sel.py >"$out" 2>&1 || rc=$?
+            cat "$out"
+            test "$rc" -eq 1
+            grep -E -- "$1" "$out"
+            git checkout -- .
+            git clean -fd crates
+          }
+
+          # (1) a SEL-only file
+          cat >crates/common/src/zz_sel_inject.rs <<EOF
+          /*
+           * ${spdx}: ${sel}
+           */
+          pub fn zz_sel_inject() {}
+          EOF
+          expect_red 'crates/common/src/zz_sel_inject\.rs:[0-9]+: file with SEL-only SPDX-License-Identifier'
+          echo "injection 1 (SEL-only file): guard went red"
+
+          # (2) a SEL-only snippet appended to an existing file
+          test -f crates/common/src/lib.rs
+          cat >>crates/common/src/lib.rs <<EOF
+
+          // ${sb}
+          // ${spdx}: ${sel}
+          #[cfg(feature = "enterprise")]
+          pub fn zz_sel_snippet_inject() {}
+          // ${se}
+          EOF
+          expect_red 'crates/common/src/lib\.rs:[0-9]+: SEL-only SPDX snippet'
+          echo "injection 2 (SEL-only snippet): guard went red"
+
+          python3 tools/check-no-sel.py

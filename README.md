@@ -1,3 +1,13 @@
+## Titanium Mailserver fork
+
+- This is a modified version of [Stalwart](https://github.com/stalwartlabs/stalwart) by Stalwart Labs.
+- Removed: all SEL-licensed code, the `scim` and `scim-proto` crates and the `enterprise` feature (see `SEL-REMOVAL.md` and `NOTICE`). The rest is used under AGPL-3.0-only or the licenses named in the file headers.
+- Not affiliated with or endorsed by Stalwart Labs.
+- Source of this version: https://github.com/finedesignz/titanium-mailserver (upstream: https://github.com/stalwartlabs/stalwart).
+- Build: `cargo build --release -p stalwart --no-default-features --features rocks`, or `docker build .` (the Dockerfile uses the same flags).
+- Upstream sync: `.github/workflows/sync.yml` (weekly, Monday 06:17 UTC, and on `workflow_dispatch`) runs `tools/sync.sh`. It finds the newest upstream v1.x tag, adds a snapshot commit of that tag to the `upstream/main` mirror branch (the tag's tree except `.github/workflows`, which stays as it was, because a `GITHUB_TOKEN` cannot change workflow files), merges it into `sync/<tag>`, re-runs `tools/strip-sel.py` and `tools/check-no-sel.py`, opens one pull request and dispatches `guard` and `image` on that branch. It never merges and never force-pushes. The mirror only advances once the PR is open, so a failed run is retried by the next schedule or with `gh workflow run sync.yml -f tag=vX.Y.Z`. A conflict in a hand-patched file (`tools/patched-files.txt`) or any unexpected path opens an issue instead of a PR.
+- Schedule: GitHub disables scheduled workflows in a public repository after 60 days without repository activity. Check with `gh workflow list --all` and re-enable with `gh workflow enable sync.yml`.
+
 <p align="center">
     <a href="https://stalw.art">
     <img src="./img/logo-red.svg" height="150">
