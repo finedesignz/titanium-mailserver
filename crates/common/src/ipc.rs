@@ -147,21 +147,9 @@ pub enum CacheInvalidation {
     Domain(u32),
     Account(u32),
     DkimSignature(u32),
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    Tenant(u32),
-    // SPDX-SnippetEnd
     Role(u32),
     List(u32),
     DomainLogo(u32),
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    TenantLogo(u32),
-    // SPDX-SnippetEnd
     EmailNegative {
         domain_id: u32,
         local_part_hash: u32,

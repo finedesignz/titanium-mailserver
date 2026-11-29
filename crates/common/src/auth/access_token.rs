@@ -55,38 +55,13 @@ impl Server {
     ) -> trc::Result<AccessTokenInner> {
         match account {
             Account::User(account) => {
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                let tenant_id = account.member_tenant_id.map(|t| t.id() as u32);
-                // SPDX-SnippetEnd
                 let role_ids = match &account.roles {
                     UserRoles::User => self.core.network.security.default_role_ids_user.as_slice(),
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    UserRoles::Admin if tenant_id.is_some() => self
-                        .core
-                        .network
-                        .security
-                        .default_role_ids_tenant
-                        .as_slice(),
-                    // SPDX-SnippetEnd
                     UserRoles::Admin => {
                         self.core.network.security.default_role_ids_admin.as_slice()
                     }
                     UserRoles::Custom(custom_roles) => custom_roles.role_ids.as_slice(),
                 };
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                let permissions = self
-                    .effective_permissions(&account.permissions, role_ids, tenant_id)
-                    .await?;
-                // SPDX-SnippetEnd
                 #[cfg(not(feature = "enterprise"))]
                 let permissions = self
                     .effective_permissions(&account.permissions, role_ids)
@@ -173,12 +148,6 @@ impl Server {
                     revision_account,
                     credential_version,
                     account_id,
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    tenant_id,
-                    // SPDX-SnippetEnd
                     member_of,
                     access_to,
                     scopes: []
@@ -191,38 +160,16 @@ impl Server {
             Account::Group(GroupAccount {
                 roles,
                 permissions,
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                member_tenant_id,
-                // SPDX-SnippetEnd
                 ..
             })
             | Account::Resource(ResourceAccount {
                 roles,
                 permissions,
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                member_tenant_id,
-                // SPDX-SnippetEnd
                 ..
             }) => {
                 let role_ids = roles
                     .role_ids()
                     .unwrap_or(self.core.network.security.default_role_ids_group.as_slice());
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                let tenant_id = member_tenant_id.map(|t| t.id() as u32);
-                #[cfg(feature = "enterprise")]
-                let permissions = self
-                    .effective_permissions(&permissions, role_ids, tenant_id)
-                    .await?;
-                // SPDX-SnippetEnd
                 #[cfg(not(feature = "enterprise"))]
                 let permissions = self.effective_permissions(&permissions, role_ids).await?;
 
@@ -233,12 +180,6 @@ impl Server {
                     revision_account,
                     credential_version: 0,
                     account_id,
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    tenant_id,
-                    // SPDX-SnippetEnd
                     member_of: Default::default(),
                     access_to: Default::default(),
                     scopes: Box::new([AccessScope::new(permissions.finalize(), u32::MAX)]),
@@ -583,15 +524,6 @@ impl AccessToken {
         self.inner.account_id
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    #[inline(always)]
-    pub fn tenant_id(&self) -> Option<u32> {
-        self.inner.tenant_id
-    }
-    // SPDX-SnippetEnd
 
     pub fn secondary_ids(&self) -> impl Iterator<Item = &u32> {
         self.inner
@@ -735,12 +667,6 @@ impl AccessToken {
                 let inner = AccessTokenInner {
                     scopes: scopes.into_boxed_slice(),
                     account_id: old_inner.account_id,
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    tenant_id: old_inner.tenant_id,
-                    // SPDX-SnippetEnd
                     member_of: old_inner.member_of.clone(),
                     access_to: old_inner.access_to.clone(),
                     limits: old_inner.limits.clone(),
@@ -907,12 +833,6 @@ impl AccessToken {
     pub fn changed_by(&self) -> ChangedBy {
         ChangedBy {
             account_id: self.account_id(),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            tenant_id: self.tenant_id(),
-            // SPDX-SnippetEnd
         }
     }
 
@@ -937,12 +857,6 @@ impl AccessToken {
             token_scope: None,
             inner: Arc::new(AccessTokenInner {
                 account_id,
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                tenant_id: Default::default(),
-                // SPDX-SnippetEnd
                 member_of: Default::default(),
                 access_to: Default::default(),
                 scopes: Box::new([AccessScope::new(permissions, u32::MAX)]),
@@ -976,15 +890,6 @@ impl AccessTokenInner {
         }
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn with_tenant_id(mut self, tenant_id: Option<u32>) -> Self {
-        self.tenant_id = tenant_id;
-        self
-    }
-    // SPDX-SnippetEnd
 
     pub fn update_size(mut self) -> Self {
         let size = std::mem::size_of::<AccessTokenInner>()
@@ -1035,12 +940,6 @@ impl AccessTokenInner {
     pub fn new_admin() -> Self {
         AccessTokenInner {
             account_id: RECOVERY_ADMIN_ID,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            tenant_id: Default::default(),
-            // SPDX-SnippetEnd
             member_of: Default::default(),
             access_to: Default::default(),
             scopes: Box::new([AccessScope::new(Permissions::all(), u32::MAX)]),
@@ -1157,12 +1056,6 @@ fn hash_account(account: &Account) -> u64 {
 
     match account {
         Account::User(account) => {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            account.member_tenant_id.hash(&mut s);
-            // SPDX-SnippetEnd
             match &account.roles {
                 UserRoles::User => {
                     0u8.hash(&mut s);
@@ -1192,31 +1085,13 @@ fn hash_account(account: &Account) -> u64 {
         Account::Group(GroupAccount {
             roles,
             permissions,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            member_tenant_id,
-            // SPDX-SnippetEnd
             ..
         })
         | Account::Resource(ResourceAccount {
             roles,
             permissions,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            member_tenant_id,
-            // SPDX-SnippetEnd
             ..
         }) => {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            member_tenant_id.hash(&mut s);
-            // SPDX-SnippetEnd
             match roles {
                 Roles::Default => {}
                 Roles::Custom(custom_roles) => {

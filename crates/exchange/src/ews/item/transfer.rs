@@ -203,12 +203,6 @@ pub(super) async fn transfer_mail(
 
     let destination_id = destination_ctx.account.account_id;
     let destination_account = server.account(destination_id).await?;
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    let mut tenant_budget = server.tenant_quota_budget(&destination_account).await?;
-    // SPDX-SnippetEnd
     let mut sources = CopySources::new(
         ctx.account.account_id,
         checked
@@ -227,12 +221,6 @@ pub(super) async fn transfer_mail(
             .copy_message(
                 source,
                 &destination_account,
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                &mut tenant_budget,
-                // SPDX-SnippetEnd
                 vec![to],
                 checked.keywords,
                 checked.received_at,

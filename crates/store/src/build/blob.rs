@@ -43,13 +43,6 @@ impl BlobStore {
             structs::BlobStore::FileSystem(file_system_store) => {
                 FsStore::open(file_system_store).await
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            structs::BlobStore::Sharded(store) => {
-                crate::backend::composite::sharded_blob::ShardedBlob::open(store, bp).await
-            } // SPDX-SnippetEnd
             _ => Err("Binary was not compiled with the selected blob store backend".to_string()),
         };
 
@@ -62,20 +55,4 @@ impl BlobStore {
         }
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn downgrade_store(self) -> BlobStore {
-        match self {
-            BlobStore::Sharded(_) => BlobStore::default(),
-            other => other,
-        }
-    }
-
-    #[cfg(feature = "enterprise")]
-    pub fn is_enterprise(&self) -> bool {
-        matches!(self, BlobStore::Sharded(_))
-    }
-    // SPDX-SnippetEnd
 }

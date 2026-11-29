@@ -72,12 +72,6 @@ use jmap::{
     websocket::upgrade::WebSocketUpgrade,
 };
 use jmap_proto::request::{Request, capability::Session};
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use scim::request::ScimRequestHandler;
-// SPDX-SnippetEnd
 use percent_encoding::percent_decode_str;
 use registry::schema::enums::Permission;
 use std::{str::FromStr, sync::Arc};
@@ -564,32 +558,6 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            "scim" => {
-                let (_in_flight, access_token) = if req.authorization().is_some() {
-                    match self.authenticate_headers(&req, &session).await {
-                        Ok(auth) => (auth.in_flight, Some(auth.access_token)),
-                        Err(err) => {
-                            let response =
-                                scim::error::Error::from(err).into_response(session.session_id);
-                            return Ok(response);
-                        }
-                    }
-                } else if let Err(err) = self
-                    .is_http_anonymous_request_allowed(session.remote_ip)
-                    .await
-                {
-                    return Ok(scim::error::Error::from(err).into_response(session.session_id));
-                } else {
-                    (None, None)
-                };
-
-                return Ok(Box::pin(self.handle_scim_request(req, session, access_token)).await);
-            }
-            // SPDX-SnippetEnd
             "api" => {
                 // Allow CORS preflight requests
                 if req.method() == Method::OPTIONS {
@@ -634,22 +602,6 @@ impl ParseHttp for Server {
                     && req.method() == Method::GET
                     && path.next().unwrap_or_default() == "rsvp"
                 {
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    if let Some(page) = self
-                        .core
-                        .enterprise
-                        .as_ref()
-                        .and_then(|e| e.template_scheduling_web.as_ref())
-                    {
-                        return Ok(HttpResponse::new(StatusCode::OK)
-                            .with_content_type("text/html; charset=utf-8")
-                            .with_text_body(page.to_string())
-                            .with_no_store());
-                    }
-                    // SPDX-SnippetEnd
 
                     return Ok(HttpResponse::new(StatusCode::OK)
                         .with_content_type("text/html; charset=utf-8")
@@ -809,45 +761,6 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            "logo" if self.is_enterprise_edition() => {
-                let domain_hint = req
-                    .uri()
-                    .query()
-                    .and_then(|q| {
-                        form_urlencoded::parse(q.as_bytes())
-                            .find(|(k, v)| k == "domain" && !v.is_empty())
-                            .map(|(_, v)| v)
-                    })
-                    .or_else(|| {
-                        req.headers()
-                            .get(header::HOST)
-                            .and_then(|h| h.to_str().ok())
-                            .map(|h| h.rsplit_once(':').map_or(h, |(h, _)| h))
-                            .map(std::borrow::Cow::Borrowed)
-                    });
-                match self
-                    .logo_resource(domain_hint.as_deref().unwrap_or_default())
-                    .await
-                {
-                    Ok(Some(resource)) => {
-                        return Ok(resource
-                            .into_http_response()
-                            .with_image_sandbox_policy()
-                            .with_content_disposition("inline; filename=\"logo\""));
-                    }
-                    Ok(None) => {
-                        return Err(trc::ResourceEvent::NotFound.into_err());
-                    }
-                    Err(err) => {
-                        trc::error!(err.span_id(session.session_id));
-                    }
-                }
-            }
-            // SPDX-SnippetEnd
             "form" => {
                 if let Some(form) = &self.core.network.contact_form {
                     match *req.method() {

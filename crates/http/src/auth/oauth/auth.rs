@@ -671,12 +671,6 @@ async fn device_client_info(
 
 struct LoginAccount {
     account_id: u32,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    tenant_id: Option<u32>,
-    // SPDX-SnippetEnd
     credential_version: u64,
 }
 
@@ -750,12 +744,6 @@ async fn authenticate_login(
 
     Ok(Ok(LoginAccount {
         account_id,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        tenant_id: access_token.tenant_id(),
-        // SPDX-SnippetEnd
         credential_version: access_token.credential_version(),
     }))
 }
@@ -899,16 +887,6 @@ impl ConsentHandler for Server {
             Err(response) => return Ok(response),
         };
 
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if !authorization.client.allows_tenant(login.tenant_id) {
-            return Ok(LoginResponse::Redirect {
-                location: authorization.error_location(ErrorType::AccessDenied, &issuer),
-            });
-        }
-        // SPDX-SnippetEnd
 
         match consent {
             Some(true) => {}
@@ -1138,12 +1116,6 @@ impl ConsentHandler for Server {
                 )
                 .await?
                 {
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    Ok(login) if !client.allows_tenant(login.tenant_id) => denied(),
-                    // SPDX-SnippetEnd
                     Ok(login) => (
                         OAuthStatus::Authorized,
                         login.account_id,

@@ -139,12 +139,6 @@ impl SmtpSpool for Server {
                 metadata: Default::default(),
                 received_from_ip: IpAddr::V4(Ipv4Addr::LOCALHOST),
                 received_via_port: 0,
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                tenant_ids: Default::default(),
-                // SPDX-SnippetEnd
             },
         }
     }
@@ -273,20 +267,6 @@ impl MessageWrapper {
         queue_event_class(self.queue_id, queue_name, due)
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn tenant_classes(&self) -> impl Iterator<Item = ValueClass> + '_ {
-        let queue_id = self.queue_id;
-        self.message.tenant_ids.iter().map(move |&tenant_id| {
-            ValueClass::Queue(QueueClass::TenantMessage {
-                tenant_id,
-                queue_id,
-            })
-        })
-    }
-    // SPDX-SnippetEnd
 }
 
 impl LockedWrite {
@@ -559,12 +539,6 @@ impl MessageWrapper {
             return QueueOutcome::Failed;
         }
 
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        self.message.assign_tenants(server, session_id).await;
-        // SPDX-SnippetEnd
 
         // Write message to queue
         let mut batch = BatchBuilder::new();
@@ -587,14 +561,6 @@ impl MessageWrapper {
         if !encryption.rejected.is_empty() {
             self.reject_recipients(&encryption.rejected);
         }
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        for class in self.tenant_classes() {
-            batch.set(class, Vec::new());
-        }
-        // SPDX-SnippetEnd
 
         if let Some((is_spam, subject)) = train_spam
             && let Some(config) = &server.core.spam.classifier
@@ -1008,14 +974,6 @@ impl MessageWrapper {
             );
         }
         self.clear_events(&mut batch, prev_event);
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        for class in self.tenant_classes() {
-            batch.clear(class);
-        }
-        // SPDX-SnippetEnd
 
         // Release all quotas
         let queued_bytes = self.message.queued_bytes();
@@ -1153,14 +1111,6 @@ impl MessageWrapper {
         for (queue_name, due) in prev_events {
             batch.clear(self.event_class(queue_name, due));
         }
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        for class in self.tenant_classes() {
-            batch.clear(class);
-        }
-        // SPDX-SnippetEnd
 
         self.write_delivery_results(batch);
         let queued_bytes = self.message.queued_bytes();

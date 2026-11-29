@@ -261,30 +261,6 @@ impl<T: SessionStream> Session<T> {
                 .account(acl_account_id)
                 .await
                 .imap_ctx(&arguments.tag, trc::location!())?;
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            {
-                let grantee_tenant_id = grantee.tenant_id();
-                let owner_tenant_id = if access_token.is_account_id(mailbox_id.account_id) {
-                    access_token.tenant_id()
-                } else {
-                    data.server
-                        .account(mailbox_id.account_id)
-                        .await
-                        .imap_ctx(&arguments.tag, trc::location!())?
-                        .tenant_id()
-                };
-                if grantee_tenant_id != owner_tenant_id {
-                    return Err(trc::ImapEvent::Error
-                        .into_err()
-                        .details("Account does not exist")
-                        .id(arguments.tag)
-                        .caused_by(trc::location!()));
-                }
-            }
-            // SPDX-SnippetEnd
             mailbox.acls.push(AclGrant {
                 account_id: acl_account_id,
                 grants: rights,

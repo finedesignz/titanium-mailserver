@@ -10,692 +10,6 @@ use crate::{Level, event::enums::*};
 use std::borrow::Cow;
 
 impl EventType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            EventType,
-            b"acme.auth-start" => EventType::Acme(AcmeEvent::AuthStart),
-            b"acme.auth-pending" => EventType::Acme(AcmeEvent::AuthPending),
-            b"acme.auth-valid" => EventType::Acme(AcmeEvent::AuthValid),
-            b"acme.auth-completed" => EventType::Acme(AcmeEvent::AuthCompleted),
-            b"acme.auth-error" => EventType::Acme(AcmeEvent::AuthError),
-            b"acme.auth-too-many-attempts" => EventType::Acme(AcmeEvent::AuthTooManyAttempts),
-            b"acme.process-cert" => EventType::Acme(AcmeEvent::ProcessCert),
-            b"acme.order-start" => EventType::Acme(AcmeEvent::OrderStart),
-            b"acme.order-processing" => EventType::Acme(AcmeEvent::OrderProcessing),
-            b"acme.order-completed" => EventType::Acme(AcmeEvent::OrderCompleted),
-            b"acme.order-ready" => EventType::Acme(AcmeEvent::OrderReady),
-            b"acme.order-valid" => EventType::Acme(AcmeEvent::OrderValid),
-            b"acme.order-invalid" => EventType::Acme(AcmeEvent::OrderInvalid),
-            b"acme.renew-backoff" => EventType::Acme(AcmeEvent::RenewBackoff),
-            b"acme.client-supplied-sni" => EventType::Acme(AcmeEvent::ClientSuppliedSni),
-            b"acme.client-missing-sni" => EventType::Acme(AcmeEvent::ClientMissingSni),
-            b"acme.tls-alpn-received" => EventType::Acme(AcmeEvent::TlsAlpnReceived),
-            b"acme.tls-alpn-error" => EventType::Acme(AcmeEvent::TlsAlpnError),
-            b"acme.token-not-found" => EventType::Acme(AcmeEvent::TokenNotFound),
-            b"acme.error" => EventType::Acme(AcmeEvent::Error),
-            b"ai.llm-response" => EventType::Ai(AiEvent::LlmResponse),
-            b"ai.api-error" => EventType::Ai(AiEvent::ApiError),
-            b"ai.request" => EventType::Ai(AiEvent::Request),
-            b"ai.spam-verdict" => EventType::Ai(AiEvent::SpamVerdict),
-            b"ai.spam-skipped" => EventType::Ai(AiEvent::SpamSkipped),
-            b"ai.breaker-open" => EventType::Ai(AiEvent::BreakerOpen),
-            b"arc.chain-invalid" => EventType::Arc(ArcEvent::ChainInvalid),
-            b"arc.signature-invalid" => EventType::Arc(ArcEvent::SignatureInvalid),
-            b"arc.hash-mismatch" => EventType::Arc(ArcEvent::HashMismatch),
-            b"auth.success" => EventType::Auth(AuthEvent::Success),
-            b"auth.failed" => EventType::Auth(AuthEvent::Failed),
-            b"auth.token-expired" => EventType::Auth(AuthEvent::TokenExpired),
-            b"auth.mfa-required" => EventType::Auth(AuthEvent::MfaRequired),
-            b"auth.too-many-attempts" => EventType::Auth(AuthEvent::TooManyAttempts),
-            b"auth.client-registration" => EventType::Auth(AuthEvent::ClientRegistration),
-            b"auth.error" => EventType::Auth(AuthEvent::Error),
-            b"auth.warning" => EventType::Auth(AuthEvent::Warning),
-            b"auth.credential-expired" => EventType::Auth(AuthEvent::CredentialExpired),
-            b"cache.miss" => EventType::Cache(CacheEvent::Miss),
-            b"cache.hit" => EventType::Cache(CacheEvent::Hit),
-            b"cache.stale" => EventType::Cache(CacheEvent::Stale),
-            b"cache.update" => EventType::Cache(CacheEvent::Update),
-            b"cache.entry-too-large" => EventType::Cache(CacheEvent::EntryTooLarge),
-            b"cache.invalidate" => EventType::Cache(CacheEvent::Invalidate),
-            b"cache.swap-hit" => EventType::Cache(CacheEvent::SwapHit),
-            b"cache.swap-miss" => EventType::Cache(CacheEvent::SwapMiss),
-            b"cache.swap-write" => EventType::Cache(CacheEvent::SwapWrite),
-            b"cache.swap-error" => EventType::Cache(CacheEvent::SwapError),
-            b"cache.swap-skip" => EventType::Cache(CacheEvent::SwapSkip),
-            b"cache.swap-metrics" => EventType::Cache(CacheEvent::SwapMetrics),
-            b"cache.swap-flush" => EventType::Cache(CacheEvent::SwapFlush),
-            b"calendar.rule-expansion-error" => EventType::Calendar(CalendarEvent::RuleExpansionError),
-            b"calendar.alarm-sent" => EventType::Calendar(CalendarEvent::AlarmSent),
-            b"calendar.alarm-skipped" => EventType::Calendar(CalendarEvent::AlarmSkipped),
-            b"calendar.alarm-recipient-override" => EventType::Calendar(CalendarEvent::AlarmRecipientOverride),
-            b"calendar.alarm-failed" => EventType::Calendar(CalendarEvent::AlarmFailed),
-            b"calendar.itip-message-sent" => EventType::Calendar(CalendarEvent::ItipMessageSent),
-            b"calendar.itip-message-received" => EventType::Calendar(CalendarEvent::ItipMessageReceived),
-            b"calendar.itip-message-error" => EventType::Calendar(CalendarEvent::ItipMessageError),
-            b"cluster.startup" => EventType::Cluster(ClusterEvent::Startup),
-            b"cluster.subscriber-start" => EventType::Cluster(ClusterEvent::SubscriberStart),
-            b"cluster.subscriber-stop" => EventType::Cluster(ClusterEvent::SubscriberStop),
-            b"cluster.subscriber-error" => EventType::Cluster(ClusterEvent::SubscriberError),
-            b"cluster.subscriber-disconnected" => EventType::Cluster(ClusterEvent::SubscriberDisconnected),
-            b"cluster.publisher-start" => EventType::Cluster(ClusterEvent::PublisherStart),
-            b"cluster.publisher-stop" => EventType::Cluster(ClusterEvent::PublisherStop),
-            b"cluster.publisher-error" => EventType::Cluster(ClusterEvent::PublisherError),
-            b"cluster.message-received" => EventType::Cluster(ClusterEvent::MessageReceived),
-            b"cluster.message-skipped" => EventType::Cluster(ClusterEvent::MessageSkipped),
-            b"cluster.message-invalid" => EventType::Cluster(ClusterEvent::MessageInvalid),
-            b"cluster.node-id-renewed" => EventType::Cluster(ClusterEvent::NodeIdRenewed),
-            b"dane.authentication-success" => EventType::Dane(DaneEvent::AuthenticationSuccess),
-            b"dane.authentication-failure" => EventType::Dane(DaneEvent::AuthenticationFailure),
-            b"dane.no-certificates-found" => EventType::Dane(DaneEvent::NoCertificatesFound),
-            b"dane.certificate-parse-error" => EventType::Dane(DaneEvent::CertificateParseError),
-            b"dane.tlsa-record-match" => EventType::Dane(DaneEvent::TlsaRecordMatch),
-            b"dane.tlsa-record-fetch" => EventType::Dane(DaneEvent::TlsaRecordFetch),
-            b"dane.tlsa-record-fetch-error" => EventType::Dane(DaneEvent::TlsaRecordFetchError),
-            b"dane.tlsa-record-not-found" => EventType::Dane(DaneEvent::TlsaRecordNotFound),
-            b"dane.tlsa-record-not-dnssec-signed" => EventType::Dane(DaneEvent::TlsaRecordNotDnssecSigned),
-            b"dane.tlsa-record-invalid" => EventType::Dane(DaneEvent::TlsaRecordInvalid),
-            b"dane.bogus-dnssec-record" => EventType::Dane(DaneEvent::BogusDnssecRecord),
-            b"delivery.attempt-start" => EventType::Delivery(DeliveryEvent::AttemptStart),
-            b"delivery.attempt-end" => EventType::Delivery(DeliveryEvent::AttemptEnd),
-            b"delivery.completed" => EventType::Delivery(DeliveryEvent::Completed),
-            b"delivery.failed" => EventType::Delivery(DeliveryEvent::Failed),
-            b"delivery.domain-delivery-start" => EventType::Delivery(DeliveryEvent::DomainDeliveryStart),
-            b"delivery.mx-lookup" => EventType::Delivery(DeliveryEvent::MxLookup),
-            b"delivery.mx-lookup-failed" => EventType::Delivery(DeliveryEvent::MxLookupFailed),
-            b"delivery.ip-lookup" => EventType::Delivery(DeliveryEvent::IpLookup),
-            b"delivery.ip-lookup-failed" => EventType::Delivery(DeliveryEvent::IpLookupFailed),
-            b"delivery.null-mx" => EventType::Delivery(DeliveryEvent::NullMx),
-            b"delivery.connect" => EventType::Delivery(DeliveryEvent::Connect),
-            b"delivery.connect-error" => EventType::Delivery(DeliveryEvent::ConnectError),
-            b"delivery.missing-outbound-hostname" => EventType::Delivery(DeliveryEvent::MissingOutboundHostname),
-            b"delivery.greeting-failed" => EventType::Delivery(DeliveryEvent::GreetingFailed),
-            b"delivery.ehlo" => EventType::Delivery(DeliveryEvent::Ehlo),
-            b"delivery.ehlo-rejected" => EventType::Delivery(DeliveryEvent::EhloRejected),
-            b"delivery.auth" => EventType::Delivery(DeliveryEvent::Auth),
-            b"delivery.auth-failed" => EventType::Delivery(DeliveryEvent::AuthFailed),
-            b"delivery.mail-from" => EventType::Delivery(DeliveryEvent::MailFrom),
-            b"delivery.mail-from-rejected" => EventType::Delivery(DeliveryEvent::MailFromRejected),
-            b"delivery.delivered" => EventType::Delivery(DeliveryEvent::Delivered),
-            b"delivery.rcpt-to" => EventType::Delivery(DeliveryEvent::RcptTo),
-            b"delivery.rcpt-to-rejected" => EventType::Delivery(DeliveryEvent::RcptToRejected),
-            b"delivery.rcpt-to-failed" => EventType::Delivery(DeliveryEvent::RcptToFailed),
-            b"delivery.message-rejected" => EventType::Delivery(DeliveryEvent::MessageRejected),
-            b"delivery.start-tls" => EventType::Delivery(DeliveryEvent::StartTls),
-            b"delivery.start-tls-unavailable" => EventType::Delivery(DeliveryEvent::StartTlsUnavailable),
-            b"delivery.start-tls-error" => EventType::Delivery(DeliveryEvent::StartTlsError),
-            b"delivery.start-tls-disabled" => EventType::Delivery(DeliveryEvent::StartTlsDisabled),
-            b"delivery.implicit-tls-error" => EventType::Delivery(DeliveryEvent::ImplicitTlsError),
-            b"delivery.concurrency-limit-exceeded" => EventType::Delivery(DeliveryEvent::ConcurrencyLimitExceeded),
-            b"delivery.rate-limit-exceeded" => EventType::Delivery(DeliveryEvent::RateLimitExceeded),
-            b"delivery.double-bounce" => EventType::Delivery(DeliveryEvent::DoubleBounce),
-            b"delivery.dsn-success" => EventType::Delivery(DeliveryEvent::DsnSuccess),
-            b"delivery.dsn-temp-fail" => EventType::Delivery(DeliveryEvent::DsnTempFail),
-            b"delivery.dsn-perm-fail" => EventType::Delivery(DeliveryEvent::DsnPermFail),
-            b"delivery.raw-input" => EventType::Delivery(DeliveryEvent::RawInput),
-            b"delivery.raw-output" => EventType::Delivery(DeliveryEvent::RawOutput),
-            b"dkim.pass" => EventType::Dkim(DkimEvent::Pass),
-            b"dkim.neutral" => EventType::Dkim(DkimEvent::Neutral),
-            b"dkim.fail" => EventType::Dkim(DkimEvent::Fail),
-            b"dkim.perm-error" => EventType::Dkim(DkimEvent::PermError),
-            b"dkim.temp-error" => EventType::Dkim(DkimEvent::TempError),
-            b"dkim.none" => EventType::Dkim(DkimEvent::None),
-            b"dkim.signature-invalid" => EventType::Dkim(DkimEvent::SignatureInvalid),
-            b"dkim.public-key-error" => EventType::Dkim(DkimEvent::PublicKeyError),
-            b"dkim.verification-failed" => EventType::Dkim(DkimEvent::VerificationFailed),
-            b"dkim.hash-mismatch" => EventType::Dkim(DkimEvent::HashMismatch),
-            b"dkim.signer-not-found" => EventType::Dkim(DkimEvent::SignerNotFound),
-            b"dkim.build-error" => EventType::Dkim(DkimEvent::BuildError),
-            b"dkim.signature-created" => EventType::Dkim(DkimEvent::SignatureCreated),
-            b"dkim.signature-published" => EventType::Dkim(DkimEvent::SignaturePublished),
-            b"dkim.signature-retiring" => EventType::Dkim(DkimEvent::SignatureRetiring),
-            b"dkim.signature-retired" => EventType::Dkim(DkimEvent::SignatureRetired),
-            b"dkim.signature-deleted" => EventType::Dkim(DkimEvent::SignatureDeleted),
-            b"dkim2.instance-invalid" => EventType::Dkim2(Dkim2Event::InstanceInvalid),
-            b"dkim2.signature-invalid" => EventType::Dkim2(Dkim2Event::SignatureInvalid),
-            b"dkim2.chain-invalid" => EventType::Dkim2(Dkim2Event::ChainInvalid),
-            b"dkim2.timestamp-invalid" => EventType::Dkim2(Dkim2Event::TimestampInvalid),
-            b"dkim2.envelope-mismatch" => EventType::Dkim2(Dkim2Event::EnvelopeMismatch),
-            b"dkim2.custody-broken" => EventType::Dkim2(Dkim2Event::CustodyBroken),
-            b"dkim2.public-key-error" => EventType::Dkim2(Dkim2Event::PublicKeyError),
-            b"dkim2.verification-failed" => EventType::Dkim2(Dkim2Event::VerificationFailed),
-            b"dkim2.hash-mismatch" => EventType::Dkim2(Dkim2Event::HashMismatch),
-            b"dkim2.recipe-error" => EventType::Dkim2(Dkim2Event::RecipeError),
-            b"dkim2.signing-failed" => EventType::Dkim2(Dkim2Event::SigningFailed),
-            b"dkim2.dsn-not-aligned" => EventType::Dkim2(Dkim2Event::DsnNotAligned),
-            b"dkim2.dsn-propagated" => EventType::Dkim2(Dkim2Event::DsnPropagated),
-            b"dmarc.pass" => EventType::Dmarc(DmarcEvent::Pass),
-            b"dmarc.fail" => EventType::Dmarc(DmarcEvent::Fail),
-            b"dmarc.perm-error" => EventType::Dmarc(DmarcEvent::PermError),
-            b"dmarc.temp-error" => EventType::Dmarc(DmarcEvent::TempError),
-            b"dmarc.none" => EventType::Dmarc(DmarcEvent::None),
-            b"dns.record-created" => EventType::Dns(DnsEvent::RecordCreated),
-            b"dns.record-creation-failed" => EventType::Dns(DnsEvent::RecordCreationFailed),
-            b"dns.record-deletion-failed" => EventType::Dns(DnsEvent::RecordDeletionFailed),
-            b"dns.record-not-propagated" => EventType::Dns(DnsEvent::RecordNotPropagated),
-            b"dns.record-lookup-failed" => EventType::Dns(DnsEvent::RecordLookupFailed),
-            b"dns.record-propagated" => EventType::Dns(DnsEvent::RecordPropagated),
-            b"dns.record-propagation-timeout" => EventType::Dns(DnsEvent::RecordPropagationTimeout),
-            b"encryption.encryption-skipped" => EventType::Encryption(EncryptionEvent::EncryptionSkipped),
-            b"encryption.at-rest-encrypted" => EventType::Encryption(EncryptionEvent::AtRestEncrypted),
-            b"encryption.gateway-encrypted" => EventType::Encryption(EncryptionEvent::GatewayEncrypted),
-            b"encryption.gateway-plaintext" => EventType::Encryption(EncryptionEvent::GatewayPlaintext),
-            b"encryption.gateway-bounced" => EventType::Encryption(EncryptionEvent::GatewayBounced),
-            b"encryption.key-lookup" => EventType::Encryption(EncryptionEvent::KeyLookup),
-            b"encryption.key-harvested" => EventType::Encryption(EncryptionEvent::KeyHarvested),
-            b"encryption.key-change" => EventType::Encryption(EncryptionEvent::KeyChange),
-            b"encryption.crl-fetch-failed" => EventType::Encryption(EncryptionEvent::CrlFetchFailed),
-            b"encryption.dnssec-bogus" => EventType::Encryption(EncryptionEvent::DnssecBogus),
-            b"encryption.key-unusable" => EventType::Encryption(EncryptionEvent::KeyUnusable),
-            b"eval.result" => EventType::Eval(EvalEvent::Result),
-            b"eval.error" => EventType::Eval(EvalEvent::Error),
-            b"eval.directory-not-found" => EventType::Eval(EvalEvent::DirectoryNotFound),
-            b"eval.store-not-found" => EventType::Eval(EvalEvent::StoreNotFound),
-            b"http.connection-start" => EventType::Http(HttpEvent::ConnectionStart),
-            b"http.connection-end" => EventType::Http(HttpEvent::ConnectionEnd),
-            b"http.error" => EventType::Http(HttpEvent::Error),
-            b"http.request-url" => EventType::Http(HttpEvent::RequestUrl),
-            b"http.request-body" => EventType::Http(HttpEvent::RequestBody),
-            b"http.response-body" => EventType::Http(HttpEvent::ResponseBody),
-            b"http.x-forwarded-missing" => EventType::Http(HttpEvent::XForwardedMissing),
-            b"http.x-forwarded-invalid" => EventType::Http(HttpEvent::XForwardedInvalid),
-            b"imap.connection-start" => EventType::Imap(ImapEvent::ConnectionStart),
-            b"imap.connection-end" => EventType::Imap(ImapEvent::ConnectionEnd),
-            b"imap.get-acl" => EventType::Imap(ImapEvent::GetAcl),
-            b"imap.set-acl" => EventType::Imap(ImapEvent::SetAcl),
-            b"imap.my-rights" => EventType::Imap(ImapEvent::MyRights),
-            b"imap.list-rights" => EventType::Imap(ImapEvent::ListRights),
-            b"imap.append" => EventType::Imap(ImapEvent::Append),
-            b"imap.capabilities" => EventType::Imap(ImapEvent::Capabilities),
-            b"imap.id" => EventType::Imap(ImapEvent::Id),
-            b"imap.close" => EventType::Imap(ImapEvent::Close),
-            b"imap.copy" => EventType::Imap(ImapEvent::Copy),
-            b"imap.move" => EventType::Imap(ImapEvent::Move),
-            b"imap.create-mailbox" => EventType::Imap(ImapEvent::CreateMailbox),
-            b"imap.delete-mailbox" => EventType::Imap(ImapEvent::DeleteMailbox),
-            b"imap.rename-mailbox" => EventType::Imap(ImapEvent::RenameMailbox),
-            b"imap.enable" => EventType::Imap(ImapEvent::Enable),
-            b"imap.expunge" => EventType::Imap(ImapEvent::Expunge),
-            b"imap.fetch" => EventType::Imap(ImapEvent::Fetch),
-            b"imap.idle-start" => EventType::Imap(ImapEvent::IdleStart),
-            b"imap.idle-stop" => EventType::Imap(ImapEvent::IdleStop),
-            b"imap.list" => EventType::Imap(ImapEvent::List),
-            b"imap.lsub" => EventType::Imap(ImapEvent::Lsub),
-            b"imap.logout" => EventType::Imap(ImapEvent::Logout),
-            b"imap.namespace" => EventType::Imap(ImapEvent::Namespace),
-            b"imap.noop" => EventType::Imap(ImapEvent::Noop),
-            b"imap.search" => EventType::Imap(ImapEvent::Search),
-            b"imap.sort" => EventType::Imap(ImapEvent::Sort),
-            b"imap.select" => EventType::Imap(ImapEvent::Select),
-            b"imap.status" => EventType::Imap(ImapEvent::Status),
-            b"imap.store" => EventType::Imap(ImapEvent::Store),
-            b"imap.subscribe" => EventType::Imap(ImapEvent::Subscribe),
-            b"imap.unsubscribe" => EventType::Imap(ImapEvent::Unsubscribe),
-            b"imap.thread" => EventType::Imap(ImapEvent::Thread),
-            b"imap.uid-batches" => EventType::Imap(ImapEvent::UidBatches),
-            b"imap.get-quota" => EventType::Imap(ImapEvent::GetQuota),
-            b"imap.get-metadata" => EventType::Imap(ImapEvent::GetMetadata),
-            b"imap.set-metadata" => EventType::Imap(ImapEvent::SetMetadata),
-            b"imap.error" => EventType::Imap(ImapEvent::Error),
-            b"imap.raw-input" => EventType::Imap(ImapEvent::RawInput),
-            b"imap.raw-output" => EventType::Imap(ImapEvent::RawOutput),
-            b"incoming-report.dmarc-report" => EventType::IncomingReport(IncomingReportEvent::DmarcReport),
-            b"incoming-report.dmarc-report-with-warnings" => EventType::IncomingReport(IncomingReportEvent::DmarcReportWithWarnings),
-            b"incoming-report.tls-report" => EventType::IncomingReport(IncomingReportEvent::TlsReport),
-            b"incoming-report.tls-report-with-warnings" => EventType::IncomingReport(IncomingReportEvent::TlsReportWithWarnings),
-            b"incoming-report.abuse-report" => EventType::IncomingReport(IncomingReportEvent::AbuseReport),
-            b"incoming-report.auth-failure-report" => EventType::IncomingReport(IncomingReportEvent::AuthFailureReport),
-            b"incoming-report.fraud-report" => EventType::IncomingReport(IncomingReportEvent::FraudReport),
-            b"incoming-report.not-spam-report" => EventType::IncomingReport(IncomingReportEvent::NotSpamReport),
-            b"incoming-report.virus-report" => EventType::IncomingReport(IncomingReportEvent::VirusReport),
-            b"incoming-report.other-report" => EventType::IncomingReport(IncomingReportEvent::OtherReport),
-            b"incoming-report.message-parse-failed" => EventType::IncomingReport(IncomingReportEvent::MessageParseFailed),
-            b"incoming-report.dmarc-parse-failed" => EventType::IncomingReport(IncomingReportEvent::DmarcParseFailed),
-            b"incoming-report.tls-rpc-parse-failed" => EventType::IncomingReport(IncomingReportEvent::TlsRpcParseFailed),
-            b"incoming-report.arf-parse-failed" => EventType::IncomingReport(IncomingReportEvent::ArfParseFailed),
-            b"incoming-report.decompress-error" => EventType::IncomingReport(IncomingReportEvent::DecompressError),
-            b"iprev.pass" => EventType::Iprev(IprevEvent::Pass),
-            b"iprev.fail" => EventType::Iprev(IprevEvent::Fail),
-            b"iprev.perm-error" => EventType::Iprev(IprevEvent::PermError),
-            b"iprev.temp-error" => EventType::Iprev(IprevEvent::TempError),
-            b"iprev.none" => EventType::Iprev(IprevEvent::None),
-            b"jmap.method-call" => EventType::Jmap(JmapEvent::MethodCall),
-            b"jmap.invalid-arguments" => EventType::Jmap(JmapEvent::InvalidArguments),
-            b"jmap.request-too-large" => EventType::Jmap(JmapEvent::RequestTooLarge),
-            b"jmap.state-mismatch" => EventType::Jmap(JmapEvent::StateMismatch),
-            b"jmap.anchor-not-found" => EventType::Jmap(JmapEvent::AnchorNotFound),
-            b"jmap.unsupported-filter" => EventType::Jmap(JmapEvent::UnsupportedFilter),
-            b"jmap.unsupported-sort" => EventType::Jmap(JmapEvent::UnsupportedSort),
-            b"jmap.unknown-method" => EventType::Jmap(JmapEvent::UnknownMethod),
-            b"jmap.invalid-result-reference" => EventType::Jmap(JmapEvent::InvalidResultReference),
-            b"jmap.forbidden" => EventType::Jmap(JmapEvent::Forbidden),
-            b"jmap.account-not-found" => EventType::Jmap(JmapEvent::AccountNotFound),
-            b"jmap.account-not-supported-by-method" => EventType::Jmap(JmapEvent::AccountNotSupportedByMethod),
-            b"jmap.account-read-only" => EventType::Jmap(JmapEvent::AccountReadOnly),
-            b"jmap.from-account-not-found" => EventType::Jmap(JmapEvent::FromAccountNotFound),
-            b"jmap.from-account-not-supported-by-method" => EventType::Jmap(JmapEvent::FromAccountNotSupportedByMethod),
-            b"jmap.not-found" => EventType::Jmap(JmapEvent::NotFound),
-            b"jmap.cannot-calculate-changes" => EventType::Jmap(JmapEvent::CannotCalculateChanges),
-            b"jmap.unknown-data-type" => EventType::Jmap(JmapEvent::UnknownDataType),
-            b"jmap.unknown-capability" => EventType::Jmap(JmapEvent::UnknownCapability),
-            b"jmap.not-json" => EventType::Jmap(JmapEvent::NotJson),
-            b"jmap.not-request" => EventType::Jmap(JmapEvent::NotRequest),
-            b"jmap.websocket-start" => EventType::Jmap(JmapEvent::WebsocketStart),
-            b"jmap.websocket-stop" => EventType::Jmap(JmapEvent::WebsocketStop),
-            b"jmap.websocket-error" => EventType::Jmap(JmapEvent::WebsocketError),
-            b"jmap.expand-duration-too-large" => EventType::Jmap(JmapEvent::ExpandDurationTooLarge),
-            b"jmap.cannot-calculate-occurrences" => EventType::Jmap(JmapEvent::CannotCalculateOccurrences),
-            b"jmap.too-large" => EventType::Jmap(JmapEvent::TooLarge),
-            b"jmap.rate-limit" => EventType::Jmap(JmapEvent::RateLimit),
-            b"jmap.object-not-found" => EventType::Jmap(JmapEvent::ObjectNotFound),
-            b"limit.size-request" => EventType::Limit(LimitEvent::SizeRequest),
-            b"limit.size-upload" => EventType::Limit(LimitEvent::SizeUpload),
-            b"limit.calls-in" => EventType::Limit(LimitEvent::CallsIn),
-            b"limit.concurrent-request" => EventType::Limit(LimitEvent::ConcurrentRequest),
-            b"limit.concurrent-upload" => EventType::Limit(LimitEvent::ConcurrentUpload),
-            b"limit.concurrent-connection" => EventType::Limit(LimitEvent::ConcurrentConnection),
-            b"limit.quota" => EventType::Limit(LimitEvent::Quota),
-            b"limit.blob-quota" => EventType::Limit(LimitEvent::BlobQuota),
-            b"limit.tenant-quota" => EventType::Limit(LimitEvent::TenantQuota),
-            b"limit.too-many-requests" => EventType::Limit(LimitEvent::TooManyRequests),
-            b"limit.memory-budget" => EventType::Limit(LimitEvent::MemoryBudget),
-            b"mail-auth.parse-error" => EventType::MailAuth(MailAuthEvent::ParseError),
-            b"mail-auth.missing-parameters" => EventType::MailAuth(MailAuthEvent::MissingParameters),
-            b"mail-auth.no-headers-found" => EventType::MailAuth(MailAuthEvent::NoHeadersFound),
-            b"mail-auth.crypto" => EventType::MailAuth(MailAuthEvent::Crypto),
-            b"mail-auth.io" => EventType::MailAuth(MailAuthEvent::Io),
-            b"mail-auth.base64" => EventType::MailAuth(MailAuthEvent::Base64),
-            b"mail-auth.dns-error" => EventType::MailAuth(MailAuthEvent::DnsError),
-            b"mail-auth.dns-record-not-found" => EventType::MailAuth(MailAuthEvent::DnsRecordNotFound),
-            b"mail-auth.dns-invalid-record-type" => EventType::MailAuth(MailAuthEvent::DnsInvalidRecordType),
-            b"mail-auth.policy-not-aligned" => EventType::MailAuth(MailAuthEvent::PolicyNotAligned),
-            b"manage-sieve.connection-start" => EventType::ManageSieve(ManageSieveEvent::ConnectionStart),
-            b"manage-sieve.connection-end" => EventType::ManageSieve(ManageSieveEvent::ConnectionEnd),
-            b"manage-sieve.create-script" => EventType::ManageSieve(ManageSieveEvent::CreateScript),
-            b"manage-sieve.update-script" => EventType::ManageSieve(ManageSieveEvent::UpdateScript),
-            b"manage-sieve.get-script" => EventType::ManageSieve(ManageSieveEvent::GetScript),
-            b"manage-sieve.delete-script" => EventType::ManageSieve(ManageSieveEvent::DeleteScript),
-            b"manage-sieve.rename-script" => EventType::ManageSieve(ManageSieveEvent::RenameScript),
-            b"manage-sieve.check-script" => EventType::ManageSieve(ManageSieveEvent::CheckScript),
-            b"manage-sieve.have-space" => EventType::ManageSieve(ManageSieveEvent::HaveSpace),
-            b"manage-sieve.list-scripts" => EventType::ManageSieve(ManageSieveEvent::ListScripts),
-            b"manage-sieve.set-active" => EventType::ManageSieve(ManageSieveEvent::SetActive),
-            b"manage-sieve.capabilities" => EventType::ManageSieve(ManageSieveEvent::Capabilities),
-            b"manage-sieve.start-tls" => EventType::ManageSieve(ManageSieveEvent::StartTls),
-            b"manage-sieve.unauthenticate" => EventType::ManageSieve(ManageSieveEvent::Unauthenticate),
-            b"manage-sieve.logout" => EventType::ManageSieve(ManageSieveEvent::Logout),
-            b"manage-sieve.noop" => EventType::ManageSieve(ManageSieveEvent::Noop),
-            b"manage-sieve.error" => EventType::ManageSieve(ManageSieveEvent::Error),
-            b"manage-sieve.raw-input" => EventType::ManageSieve(ManageSieveEvent::RawInput),
-            b"manage-sieve.raw-output" => EventType::ManageSieve(ManageSieveEvent::RawOutput),
-            b"message-ingest.ham" => EventType::MessageIngest(MessageIngestEvent::Ham),
-            b"message-ingest.spam" => EventType::MessageIngest(MessageIngestEvent::Spam),
-            b"message-ingest.imap-append" => EventType::MessageIngest(MessageIngestEvent::ImapAppend),
-            b"message-ingest.jmap-append" => EventType::MessageIngest(MessageIngestEvent::JmapAppend),
-            b"message-ingest.duplicate" => EventType::MessageIngest(MessageIngestEvent::Duplicate),
-            b"message-ingest.error" => EventType::MessageIngest(MessageIngestEvent::Error),
-            b"milter.read" => EventType::Milter(MilterEvent::Read),
-            b"milter.write" => EventType::Milter(MilterEvent::Write),
-            b"milter.action-accept" => EventType::Milter(MilterEvent::ActionAccept),
-            b"milter.action-discard" => EventType::Milter(MilterEvent::ActionDiscard),
-            b"milter.action-reject" => EventType::Milter(MilterEvent::ActionReject),
-            b"milter.action-temp-fail" => EventType::Milter(MilterEvent::ActionTempFail),
-            b"milter.action-reply-code" => EventType::Milter(MilterEvent::ActionReplyCode),
-            b"milter.action-connection-failure" => EventType::Milter(MilterEvent::ActionConnectionFailure),
-            b"milter.action-shutdown" => EventType::Milter(MilterEvent::ActionShutdown),
-            b"milter.io-error" => EventType::Milter(MilterEvent::IoError),
-            b"milter.frame-too-large" => EventType::Milter(MilterEvent::FrameTooLarge),
-            b"milter.frame-invalid" => EventType::Milter(MilterEvent::FrameInvalid),
-            b"milter.unexpected-response" => EventType::Milter(MilterEvent::UnexpectedResponse),
-            b"milter.timeout" => EventType::Milter(MilterEvent::Timeout),
-            b"milter.tls-invalid-name" => EventType::Milter(MilterEvent::TlsInvalidName),
-            b"milter.disconnected" => EventType::Milter(MilterEvent::Disconnected),
-            b"milter.parse-error" => EventType::Milter(MilterEvent::ParseError),
-            b"mta-hook.action-accept" => EventType::MtaHook(MtaHookEvent::ActionAccept),
-            b"mta-hook.action-discard" => EventType::MtaHook(MtaHookEvent::ActionDiscard),
-            b"mta-hook.action-reject" => EventType::MtaHook(MtaHookEvent::ActionReject),
-            b"mta-hook.action-quarantine" => EventType::MtaHook(MtaHookEvent::ActionQuarantine),
-            b"mta-hook.error" => EventType::MtaHook(MtaHookEvent::Error),
-            b"mta-sts.authorized" => EventType::MtaSts(MtaStsEvent::Authorized),
-            b"mta-sts.not-authorized" => EventType::MtaSts(MtaStsEvent::NotAuthorized),
-            b"mta-sts.policy-fetch" => EventType::MtaSts(MtaStsEvent::PolicyFetch),
-            b"mta-sts.policy-not-found" => EventType::MtaSts(MtaStsEvent::PolicyNotFound),
-            b"mta-sts.policy-fetch-error" => EventType::MtaSts(MtaStsEvent::PolicyFetchError),
-            b"mta-sts.invalid-policy" => EventType::MtaSts(MtaStsEvent::InvalidPolicy),
-            b"network.listen-start" => EventType::Network(NetworkEvent::ListenStart),
-            b"network.listen-stop" => EventType::Network(NetworkEvent::ListenStop),
-            b"network.listen-error" => EventType::Network(NetworkEvent::ListenError),
-            b"network.bind-error" => EventType::Network(NetworkEvent::BindError),
-            b"network.read-error" => EventType::Network(NetworkEvent::ReadError),
-            b"network.write-error" => EventType::Network(NetworkEvent::WriteError),
-            b"network.flush-error" => EventType::Network(NetworkEvent::FlushError),
-            b"network.accept-error" => EventType::Network(NetworkEvent::AcceptError),
-            b"network.split-error" => EventType::Network(NetworkEvent::SplitError),
-            b"network.timeout" => EventType::Network(NetworkEvent::Timeout),
-            b"network.closed" => EventType::Network(NetworkEvent::Closed),
-            b"network.proxy-error" => EventType::Network(NetworkEvent::ProxyError),
-            b"network.set-opt-error" => EventType::Network(NetworkEvent::SetOptError),
-            b"outgoing-report.spf-report" => EventType::OutgoingReport(OutgoingReportEvent::SpfReport),
-            b"outgoing-report.spf-rate-limited" => EventType::OutgoingReport(OutgoingReportEvent::SpfRateLimited),
-            b"outgoing-report.dkim-report" => EventType::OutgoingReport(OutgoingReportEvent::DkimReport),
-            b"outgoing-report.dkim-rate-limited" => EventType::OutgoingReport(OutgoingReportEvent::DkimRateLimited),
-            b"outgoing-report.dmarc-report" => EventType::OutgoingReport(OutgoingReportEvent::DmarcReport),
-            b"outgoing-report.dmarc-rate-limited" => EventType::OutgoingReport(OutgoingReportEvent::DmarcRateLimited),
-            b"outgoing-report.dmarc-aggregate-report" => EventType::OutgoingReport(OutgoingReportEvent::DmarcAggregateReport),
-            b"outgoing-report.tls-aggregate" => EventType::OutgoingReport(OutgoingReportEvent::TlsAggregate),
-            b"outgoing-report.http-submission" => EventType::OutgoingReport(OutgoingReportEvent::HttpSubmission),
-            b"outgoing-report.unauthorized-reporting-address" => EventType::OutgoingReport(OutgoingReportEvent::UnauthorizedReportingAddress),
-            b"outgoing-report.reporting-address-validation-error" => EventType::OutgoingReport(OutgoingReportEvent::ReportingAddressValidationError),
-            b"outgoing-report.not-found" => EventType::OutgoingReport(OutgoingReportEvent::NotFound),
-            b"outgoing-report.submission-error" => EventType::OutgoingReport(OutgoingReportEvent::SubmissionError),
-            b"outgoing-report.no-recipients-found" => EventType::OutgoingReport(OutgoingReportEvent::NoRecipientsFound),
-            b"outgoing-report.locked" => EventType::OutgoingReport(OutgoingReportEvent::Locked),
-            b"outgoing-report.max-size-exceeded" => EventType::OutgoingReport(OutgoingReportEvent::MaxSizeExceeded),
-            b"pop3.connection-start" => EventType::Pop3(Pop3Event::ConnectionStart),
-            b"pop3.connection-end" => EventType::Pop3(Pop3Event::ConnectionEnd),
-            b"pop3.delete" => EventType::Pop3(Pop3Event::Delete),
-            b"pop3.reset" => EventType::Pop3(Pop3Event::Reset),
-            b"pop3.quit" => EventType::Pop3(Pop3Event::Quit),
-            b"pop3.fetch" => EventType::Pop3(Pop3Event::Fetch),
-            b"pop3.list" => EventType::Pop3(Pop3Event::List),
-            b"pop3.list-message" => EventType::Pop3(Pop3Event::ListMessage),
-            b"pop3.uidl" => EventType::Pop3(Pop3Event::Uidl),
-            b"pop3.uidl-message" => EventType::Pop3(Pop3Event::UidlMessage),
-            b"pop3.stat" => EventType::Pop3(Pop3Event::Stat),
-            b"pop3.noop" => EventType::Pop3(Pop3Event::Noop),
-            b"pop3.capabilities" => EventType::Pop3(Pop3Event::Capabilities),
-            b"pop3.start-tls" => EventType::Pop3(Pop3Event::StartTls),
-            b"pop3.utf8" => EventType::Pop3(Pop3Event::Utf8),
-            b"pop3.error" => EventType::Pop3(Pop3Event::Error),
-            b"pop3.raw-input" => EventType::Pop3(Pop3Event::RawInput),
-            b"pop3.raw-output" => EventType::Pop3(Pop3Event::RawOutput),
-            b"push-subscription.success" => EventType::PushSubscription(PushSubscriptionEvent::Success),
-            b"push-subscription.error" => EventType::PushSubscription(PushSubscriptionEvent::Error),
-            b"push-subscription.not-found" => EventType::PushSubscription(PushSubscriptionEvent::NotFound),
-            b"queue.started" => EventType::Queue(QueueEvent::Started),
-            b"queue.message-queued" => EventType::Queue(QueueEvent::MessageQueued),
-            b"queue.authenticated-message-queued" => EventType::Queue(QueueEvent::AuthenticatedMessageQueued),
-            b"queue.report-queued" => EventType::Queue(QueueEvent::ReportQueued),
-            b"queue.dsn-queued" => EventType::Queue(QueueEvent::DsnQueued),
-            b"queue.autogenerated-queued" => EventType::Queue(QueueEvent::AutogeneratedQueued),
-            b"queue.rescheduled" => EventType::Queue(QueueEvent::Rescheduled),
-            b"queue.locked" => EventType::Queue(QueueEvent::Locked),
-            b"queue.blob-not-found" => EventType::Queue(QueueEvent::BlobNotFound),
-            b"queue.rate-limit-exceeded" => EventType::Queue(QueueEvent::RateLimitExceeded),
-            b"queue.concurrency-limit-exceeded" => EventType::Queue(QueueEvent::ConcurrencyLimitExceeded),
-            b"queue.quota-exceeded" => EventType::Queue(QueueEvent::QuotaExceeded),
-            b"queue.back-pressure" => EventType::Queue(QueueEvent::BackPressure),
-            b"registry.local-read-error" => EventType::Registry(RegistryEvent::LocalReadError),
-            b"registry.local-write-error" => EventType::Registry(RegistryEvent::LocalWriteError),
-            b"registry.local-parse-error" => EventType::Registry(RegistryEvent::LocalParseError),
-            b"registry.read-error" => EventType::Registry(RegistryEvent::ReadError),
-            b"registry.write-error" => EventType::Registry(RegistryEvent::WriteError),
-            b"registry.deserialization-error" => EventType::Registry(RegistryEvent::DeserializationError),
-            b"registry.build-error" => EventType::Registry(RegistryEvent::BuildError),
-            b"registry.build-warning" => EventType::Registry(RegistryEvent::BuildWarning),
-            b"registry.not-supported" => EventType::Registry(RegistryEvent::NotSupported),
-            b"registry.validation-error" => EventType::Registry(RegistryEvent::ValidationError),
-            b"resource.not-found" => EventType::Resource(ResourceEvent::NotFound),
-            b"resource.bad-parameters" => EventType::Resource(ResourceEvent::BadParameters),
-            b"resource.error" => EventType::Resource(ResourceEvent::Error),
-            b"resource.download-external" => EventType::Resource(ResourceEvent::DownloadExternal),
-            b"resource.application-updated" => EventType::Resource(ResourceEvent::ApplicationUpdated),
-            b"resource.application-unpacked" => EventType::Resource(ResourceEvent::ApplicationUnpacked),
-            b"scim.request" => EventType::Scim(ScimEvent::Request),
-            b"scim.forbidden" => EventType::Scim(ScimEvent::Forbidden),
-            b"scim.conflict" => EventType::Scim(ScimEvent::Conflict),
-            b"scim.error" => EventType::Scim(ScimEvent::Error),
-            b"scim.resource-created" => EventType::Scim(ScimEvent::ResourceCreated),
-            b"scim.resource-updated" => EventType::Scim(ScimEvent::ResourceUpdated),
-            b"scim.resource-deleted" => EventType::Scim(ScimEvent::ResourceDeleted),
-            b"scim.query" => EventType::Scim(ScimEvent::Query),
-            b"scim.bulk-processed" => EventType::Scim(ScimEvent::BulkProcessed),
-            b"scim.bulk-aborted" => EventType::Scim(ScimEvent::BulkAborted),
-            b"scim.rollback-failed" => EventType::Scim(ScimEvent::RollbackFailed),
-            b"scim.attribute-ignored" => EventType::Scim(ScimEvent::AttributeIgnored),
-            b"search-index.manager-started" => EventType::SearchIndex(SearchIndexEvent::ManagerStarted),
-            b"search-index.partitions-acquired" => EventType::SearchIndex(SearchIndexEvent::PartitionsAcquired),
-            b"search-index.partition-locked" => EventType::SearchIndex(SearchIndexEvent::PartitionLocked),
-            b"search-index.partition-retry" => EventType::SearchIndex(SearchIndexEvent::PartitionRetry),
-            b"search-index.batch-indexed" => EventType::SearchIndex(SearchIndexEvent::BatchIndexed),
-            b"search-index.document-ignored" => EventType::SearchIndex(SearchIndexEvent::DocumentIgnored),
-            b"search-index.document-truncated" => EventType::SearchIndex(SearchIndexEvent::DocumentTruncated),
-            b"search-index.metadata-not-found" => EventType::SearchIndex(SearchIndexEvent::MetadataNotFound),
-            b"security.authentication-ban" => EventType::Security(SecurityEvent::AuthenticationBan),
-            b"security.abuse-ban" => EventType::Security(SecurityEvent::AbuseBan),
-            b"security.scan-ban" => EventType::Security(SecurityEvent::ScanBan),
-            b"security.loiter-ban" => EventType::Security(SecurityEvent::LoiterBan),
-            b"security.ip-blocked" => EventType::Security(SecurityEvent::IpBlocked),
-            b"security.ip-block-expired" => EventType::Security(SecurityEvent::IpBlockExpired),
-            b"security.ip-allow-expired" => EventType::Security(SecurityEvent::IpAllowExpired),
-            b"security.ip-unauthorized" => EventType::Security(SecurityEvent::IpUnauthorized),
-            b"security.unauthorized" => EventType::Security(SecurityEvent::Unauthorized),
-            b"server.startup" => EventType::Server(ServerEvent::Startup),
-            b"server.shutdown" => EventType::Server(ServerEvent::Shutdown),
-            b"server.startup-error" => EventType::Server(ServerEvent::StartupError),
-            b"server.thread-error" => EventType::Server(ServerEvent::ThreadError),
-            b"server.licensing" => EventType::Server(ServerEvent::Licensing),
-            b"server.recovery-mode" => EventType::Server(ServerEvent::RecoveryMode),
-            b"server.bootstrap-mode" => EventType::Server(ServerEvent::BootstrapMode),
-            b"sieve.action-accept" => EventType::Sieve(SieveEvent::ActionAccept),
-            b"sieve.action-accept-replace" => EventType::Sieve(SieveEvent::ActionAcceptReplace),
-            b"sieve.action-discard" => EventType::Sieve(SieveEvent::ActionDiscard),
-            b"sieve.action-reject" => EventType::Sieve(SieveEvent::ActionReject),
-            b"sieve.send-message" => EventType::Sieve(SieveEvent::SendMessage),
-            b"sieve.message-too-large" => EventType::Sieve(SieveEvent::MessageTooLarge),
-            b"sieve.script-not-found" => EventType::Sieve(SieveEvent::ScriptNotFound),
-            b"sieve.list-not-found" => EventType::Sieve(SieveEvent::ListNotFound),
-            b"sieve.runtime-error" => EventType::Sieve(SieveEvent::RuntimeError),
-            b"sieve.unexpected-error" => EventType::Sieve(SieveEvent::UnexpectedError),
-            b"sieve.not-supported" => EventType::Sieve(SieveEvent::NotSupported),
-            b"sieve.quota-exceeded" => EventType::Sieve(SieveEvent::QuotaExceeded),
-            b"smtp.connection-start" => EventType::Smtp(SmtpEvent::ConnectionStart),
-            b"smtp.connection-end" => EventType::Smtp(SmtpEvent::ConnectionEnd),
-            b"smtp.error" => EventType::Smtp(SmtpEvent::Error),
-            b"smtp.id-not-found" => EventType::Smtp(SmtpEvent::IdNotFound),
-            b"smtp.concurrency-limit-exceeded" => EventType::Smtp(SmtpEvent::ConcurrencyLimitExceeded),
-            b"smtp.transfer-limit-exceeded" => EventType::Smtp(SmtpEvent::TransferLimitExceeded),
-            b"smtp.rate-limit-exceeded" => EventType::Smtp(SmtpEvent::RateLimitExceeded),
-            b"smtp.time-limit-exceeded" => EventType::Smtp(SmtpEvent::TimeLimitExceeded),
-            b"smtp.message-parse-failed" => EventType::Smtp(SmtpEvent::MessageParseFailed),
-            b"smtp.message-too-large" => EventType::Smtp(SmtpEvent::MessageTooLarge),
-            b"smtp.loop-detected" => EventType::Smtp(SmtpEvent::LoopDetected),
-            b"smtp.multiple-from-domains" => EventType::Smtp(SmtpEvent::MultipleFromDomains),
-            b"smtp.dkim-pass" => EventType::Smtp(SmtpEvent::DkimPass),
-            b"smtp.dkim-fail" => EventType::Smtp(SmtpEvent::DkimFail),
-            b"smtp.dkim2-pass" => EventType::Smtp(SmtpEvent::Dkim2Pass),
-            b"smtp.dkim2-fail" => EventType::Smtp(SmtpEvent::Dkim2Fail),
-            b"smtp.dkim2-dsn-rejected" => EventType::Smtp(SmtpEvent::Dkim2DsnRejected),
-            b"smtp.arc-pass" => EventType::Smtp(SmtpEvent::ArcPass),
-            b"smtp.arc-fail" => EventType::Smtp(SmtpEvent::ArcFail),
-            b"smtp.spf-ehlo-pass" => EventType::Smtp(SmtpEvent::SpfEhloPass),
-            b"smtp.spf-ehlo-fail" => EventType::Smtp(SmtpEvent::SpfEhloFail),
-            b"smtp.spf-from-pass" => EventType::Smtp(SmtpEvent::SpfFromPass),
-            b"smtp.spf-from-fail" => EventType::Smtp(SmtpEvent::SpfFromFail),
-            b"smtp.dmarc-pass" => EventType::Smtp(SmtpEvent::DmarcPass),
-            b"smtp.dmarc-fail" => EventType::Smtp(SmtpEvent::DmarcFail),
-            b"smtp.iprev-pass" => EventType::Smtp(SmtpEvent::IprevPass),
-            b"smtp.iprev-fail" => EventType::Smtp(SmtpEvent::IprevFail),
-            b"smtp.too-many-messages" => EventType::Smtp(SmtpEvent::TooManyMessages),
-            b"smtp.ehlo" => EventType::Smtp(SmtpEvent::Ehlo),
-            b"smtp.invalid-ehlo" => EventType::Smtp(SmtpEvent::InvalidEhlo),
-            b"smtp.did-not-say-ehlo" => EventType::Smtp(SmtpEvent::DidNotSayEhlo),
-            b"smtp.ehlo-expected" => EventType::Smtp(SmtpEvent::EhloExpected),
-            b"smtp.lhlo-expected" => EventType::Smtp(SmtpEvent::LhloExpected),
-            b"smtp.mail-from-unauthenticated" => EventType::Smtp(SmtpEvent::MailFromUnauthenticated),
-            b"smtp.mail-from-unauthorized" => EventType::Smtp(SmtpEvent::MailFromUnauthorized),
-            b"smtp.mail-from-not-allowed" => EventType::Smtp(SmtpEvent::MailFromNotAllowed),
-            b"smtp.mail-from-rewritten" => EventType::Smtp(SmtpEvent::MailFromRewritten),
-            b"smtp.mail-from-missing" => EventType::Smtp(SmtpEvent::MailFromMissing),
-            b"smtp.mail-from" => EventType::Smtp(SmtpEvent::MailFrom),
-            b"smtp.multiple-mail-from" => EventType::Smtp(SmtpEvent::MultipleMailFrom),
-            b"smtp.mailbox-does-not-exist" => EventType::Smtp(SmtpEvent::MailboxDoesNotExist),
-            b"smtp.relay-not-allowed" => EventType::Smtp(SmtpEvent::RelayNotAllowed),
-            b"smtp.rcpt-to" => EventType::Smtp(SmtpEvent::RcptTo),
-            b"smtp.rcpt-to-duplicate" => EventType::Smtp(SmtpEvent::RcptToDuplicate),
-            b"smtp.rcpt-to-rewritten" => EventType::Smtp(SmtpEvent::RcptToRewritten),
-            b"smtp.rcpt-to-missing" => EventType::Smtp(SmtpEvent::RcptToMissing),
-            b"smtp.rcpt-to-greylisted" => EventType::Smtp(SmtpEvent::RcptToGreylisted),
-            b"smtp.too-many-recipients" => EventType::Smtp(SmtpEvent::TooManyRecipients),
-            b"smtp.too-many-invalid-rcpt" => EventType::Smtp(SmtpEvent::TooManyInvalidRcpt),
-            b"smtp.raw-input" => EventType::Smtp(SmtpEvent::RawInput),
-            b"smtp.raw-output" => EventType::Smtp(SmtpEvent::RawOutput),
-            b"smtp.missing-local-hostname" => EventType::Smtp(SmtpEvent::MissingLocalHostname),
-            b"smtp.vrfy" => EventType::Smtp(SmtpEvent::Vrfy),
-            b"smtp.vrfy-not-found" => EventType::Smtp(SmtpEvent::VrfyNotFound),
-            b"smtp.vrfy-disabled" => EventType::Smtp(SmtpEvent::VrfyDisabled),
-            b"smtp.expn" => EventType::Smtp(SmtpEvent::Expn),
-            b"smtp.expn-not-found" => EventType::Smtp(SmtpEvent::ExpnNotFound),
-            b"smtp.expn-disabled" => EventType::Smtp(SmtpEvent::ExpnDisabled),
-            b"smtp.require-tls-disabled" => EventType::Smtp(SmtpEvent::RequireTlsDisabled),
-            b"smtp.deliver-by-disabled" => EventType::Smtp(SmtpEvent::DeliverByDisabled),
-            b"smtp.deliver-by-invalid" => EventType::Smtp(SmtpEvent::DeliverByInvalid),
-            b"smtp.future-release-disabled" => EventType::Smtp(SmtpEvent::FutureReleaseDisabled),
-            b"smtp.future-release-invalid" => EventType::Smtp(SmtpEvent::FutureReleaseInvalid),
-            b"smtp.mt-priority-disabled" => EventType::Smtp(SmtpEvent::MtPriorityDisabled),
-            b"smtp.mt-priority-invalid" => EventType::Smtp(SmtpEvent::MtPriorityInvalid),
-            b"smtp.dsn-disabled" => EventType::Smtp(SmtpEvent::DsnDisabled),
-            b"smtp.auth-not-allowed" => EventType::Smtp(SmtpEvent::AuthNotAllowed),
-            b"smtp.auth-mechanism-not-supported" => EventType::Smtp(SmtpEvent::AuthMechanismNotSupported),
-            b"smtp.auth-exchange-too-long" => EventType::Smtp(SmtpEvent::AuthExchangeTooLong),
-            b"smtp.already-authenticated" => EventType::Smtp(SmtpEvent::AlreadyAuthenticated),
-            b"smtp.noop" => EventType::Smtp(SmtpEvent::Noop),
-            b"smtp.start-tls" => EventType::Smtp(SmtpEvent::StartTls),
-            b"smtp.start-tls-unavailable" => EventType::Smtp(SmtpEvent::StartTlsUnavailable),
-            b"smtp.start-tls-already" => EventType::Smtp(SmtpEvent::StartTlsAlready),
-            b"smtp.rset" => EventType::Smtp(SmtpEvent::Rset),
-            b"smtp.quit" => EventType::Smtp(SmtpEvent::Quit),
-            b"smtp.help" => EventType::Smtp(SmtpEvent::Help),
-            b"smtp.command-not-implemented" => EventType::Smtp(SmtpEvent::CommandNotImplemented),
-            b"smtp.invalid-command" => EventType::Smtp(SmtpEvent::InvalidCommand),
-            b"smtp.invalid-sender-address" => EventType::Smtp(SmtpEvent::InvalidSenderAddress),
-            b"smtp.invalid-recipient-address" => EventType::Smtp(SmtpEvent::InvalidRecipientAddress),
-            b"smtp.invalid-parameter" => EventType::Smtp(SmtpEvent::InvalidParameter),
-            b"smtp.unsupported-parameter" => EventType::Smtp(SmtpEvent::UnsupportedParameter),
-            b"smtp.syntax-error" => EventType::Smtp(SmtpEvent::SyntaxError),
-            b"smtp.request-too-large" => EventType::Smtp(SmtpEvent::RequestTooLarge),
-            b"spam.pyzor" => EventType::Spam(SpamEvent::Pyzor),
-            b"spam.pyzor-error" => EventType::Spam(SpamEvent::PyzorError),
-            b"spam.dnsbl" => EventType::Spam(SpamEvent::Dnsbl),
-            b"spam.dnsbl-error" => EventType::Spam(SpamEvent::DnsblError),
-            b"spam.train-started" => EventType::Spam(SpamEvent::TrainStarted),
-            b"spam.train-completed" => EventType::Spam(SpamEvent::TrainCompleted),
-            b"spam.train-sample-added" => EventType::Spam(SpamEvent::TrainSampleAdded),
-            b"spam.train-sample-not-found" => EventType::Spam(SpamEvent::TrainSampleNotFound),
-            b"spam.classify" => EventType::Spam(SpamEvent::Classify),
-            b"spam.model-loaded" => EventType::Spam(SpamEvent::ModelLoaded),
-            b"spam.model-not-ready" => EventType::Spam(SpamEvent::ModelNotReady),
-            b"spam.model-not-found" => EventType::Spam(SpamEvent::ModelNotFound),
-            b"spam.rules-updated" => EventType::Spam(SpamEvent::RulesUpdated),
-            b"spf.pass" => EventType::Spf(SpfEvent::Pass),
-            b"spf.fail" => EventType::Spf(SpfEvent::Fail),
-            b"spf.soft-fail" => EventType::Spf(SpfEvent::SoftFail),
-            b"spf.neutral" => EventType::Spf(SpfEvent::Neutral),
-            b"spf.temp-error" => EventType::Spf(SpfEvent::TempError),
-            b"spf.perm-error" => EventType::Spf(SpfEvent::PermError),
-            b"spf.none" => EventType::Spf(SpfEvent::None),
-            b"store.assert-value-failed" => EventType::Store(StoreEvent::AssertValueFailed),
-            b"store.foundationdb-error" => EventType::Store(StoreEvent::FoundationdbError),
-            b"store.foundationdb-cluster-opened" => EventType::Store(StoreEvent::FoundationdbClusterOpened),
-            b"store.mysql-error" => EventType::Store(StoreEvent::MysqlError),
-            b"store.postgresql-error" => EventType::Store(StoreEvent::PostgresqlError),
-            b"store.rocksdb-error" => EventType::Store(StoreEvent::RocksdbError),
-            b"store.sqlite-error" => EventType::Store(StoreEvent::SqliteError),
-            b"store.ldap-error" => EventType::Store(StoreEvent::LdapError),
-            b"store.elasticsearch-error" => EventType::Store(StoreEvent::ElasticsearchError),
-            b"store.meilisearch-error" => EventType::Store(StoreEvent::MeilisearchError),
-            b"store.redis-error" => EventType::Store(StoreEvent::RedisError),
-            b"store.keep-error" => EventType::Store(StoreEvent::KeepError),
-            b"store.s3-error" => EventType::Store(StoreEvent::S3Error),
-            b"store.azure-error" => EventType::Store(StoreEvent::AzureError),
-            b"store.filesystem-error" => EventType::Store(StoreEvent::FilesystemError),
-            b"store.pool-error" => EventType::Store(StoreEvent::PoolError),
-            b"store.data-corruption" => EventType::Store(StoreEvent::DataCorruption),
-            b"store.decompress-error" => EventType::Store(StoreEvent::DecompressError),
-            b"store.decrypt-error" => EventType::Store(StoreEvent::DecryptError),
-            b"store.deserialize-error" => EventType::Store(StoreEvent::DeserializeError),
-            b"store.not-found" => EventType::Store(StoreEvent::NotFound),
-            b"store.not-configured" => EventType::Store(StoreEvent::NotConfigured),
-            b"store.not-supported" => EventType::Store(StoreEvent::NotSupported),
-            b"store.unexpected-error" => EventType::Store(StoreEvent::UnexpectedError),
-            b"store.crypto-error" => EventType::Store(StoreEvent::CryptoError),
-            b"store.http-store-error" => EventType::Store(StoreEvent::HttpStoreError),
-            b"store.blob-missing-marker" => EventType::Store(StoreEvent::BlobMissingMarker),
-            b"store.data-write" => EventType::Store(StoreEvent::DataWrite),
-            b"store.data-iterate" => EventType::Store(StoreEvent::DataIterate),
-            b"store.blob-read" => EventType::Store(StoreEvent::BlobRead),
-            b"store.blob-write" => EventType::Store(StoreEvent::BlobWrite),
-            b"store.blob-delete" => EventType::Store(StoreEvent::BlobDelete),
-            b"store.sql-query" => EventType::Store(StoreEvent::SqlQuery),
-            b"store.ldap-query" => EventType::Store(StoreEvent::LdapQuery),
-            b"store.ldap-warning" => EventType::Store(StoreEvent::LdapWarning),
-            b"store.http-store-fetch" => EventType::Store(StoreEvent::HttpStoreFetch),
-            b"store.auto-expunge" => EventType::Store(StoreEvent::AutoExpunge),
-            b"store.blob-store-purged" => EventType::Store(StoreEvent::BlobStorePurged),
-            b"store.blob-store-recoded" => EventType::Store(StoreEvent::BlobStoreRecoded),
-            b"store.data-store-purged" => EventType::Store(StoreEvent::DataStorePurged),
-            b"task-manager.task-acquired" => EventType::TaskManager(TaskManagerEvent::TaskAcquired),
-            b"task-manager.task-queued" => EventType::TaskManager(TaskManagerEvent::TaskQueued),
-            b"task-manager.task-scheduled" => EventType::TaskManager(TaskManagerEvent::TaskScheduled),
-            b"task-manager.task-locked" => EventType::TaskManager(TaskManagerEvent::TaskLocked),
-            b"task-manager.task-ignored" => EventType::TaskManager(TaskManagerEvent::TaskIgnored),
-            b"task-manager.task-failed" => EventType::TaskManager(TaskManagerEvent::TaskFailed),
-            b"task-manager.task-retry" => EventType::TaskManager(TaskManagerEvent::TaskRetry),
-            b"task-manager.task-stalled" => EventType::TaskManager(TaskManagerEvent::TaskStalled),
-            b"task-manager.task-expired" => EventType::TaskManager(TaskManagerEvent::TaskExpired),
-            b"task-manager.blob-not-found" => EventType::TaskManager(TaskManagerEvent::BlobNotFound),
-            b"task-manager.metadata-not-found" => EventType::TaskManager(TaskManagerEvent::MetadataNotFound),
-            b"task-manager.scheduler-started" => EventType::TaskManager(TaskManagerEvent::SchedulerStarted),
-            b"task-manager.manager-started" => EventType::TaskManager(TaskManagerEvent::ManagerStarted),
-            b"telemetry.alert-event" => EventType::Telemetry(TelemetryEvent::AlertEvent),
-            b"telemetry.alert-message" => EventType::Telemetry(TelemetryEvent::AlertMessage),
-            b"telemetry.log-error" => EventType::Telemetry(TelemetryEvent::LogError),
-            b"telemetry.webhook-error" => EventType::Telemetry(TelemetryEvent::WebhookError),
-            b"telemetry.otel-exporter-error" => EventType::Telemetry(TelemetryEvent::OtelExporterError),
-            b"telemetry.otel-metrics-exporter-error" => EventType::Telemetry(TelemetryEvent::OtelMetricsExporterError),
-            b"telemetry.prometheus-exporter-error" => EventType::Telemetry(TelemetryEvent::PrometheusExporterError),
-            b"telemetry.journal-error" => EventType::Telemetry(TelemetryEvent::JournalError),
-            b"telemetry.events-dropped" => EventType::Telemetry(TelemetryEvent::EventsDropped),
-            b"telemetry.metrics-collected" => EventType::Telemetry(TelemetryEvent::MetricsCollected),
-            b"telemetry.metrics-stored" => EventType::Telemetry(TelemetryEvent::MetricsStored),
-            b"telemetry.metrics-pushed" => EventType::Telemetry(TelemetryEvent::MetricsPushed),
-            b"tls.handshake" => EventType::Tls(TlsEvent::Handshake),
-            b"tls.handshake-error" => EventType::Tls(TlsEvent::HandshakeError),
-            b"tls.not-configured" => EventType::Tls(TlsEvent::NotConfigured),
-            b"tls.certificate-not-found" => EventType::Tls(TlsEvent::CertificateNotFound),
-            b"tls.no-certificates-available" => EventType::Tls(TlsEvent::NoCertificatesAvailable),
-            b"tls.multiple-certificates-available" => EventType::Tls(TlsEvent::MultipleCertificatesAvailable),
-            b"tls.expired-certificate-removed" => EventType::Tls(TlsEvent::ExpiredCertificateRemoved),
-            b"tls-rpt.record-fetch" => EventType::TlsRpt(TlsRptEvent::RecordFetch),
-            b"tls-rpt.record-fetch-error" => EventType::TlsRpt(TlsRptEvent::RecordFetchError),
-            b"tls-rpt.record-not-found" => EventType::TlsRpt(TlsRptEvent::RecordNotFound),
-            b"web-dav.propfind" => EventType::WebDav(WebDavEvent::Propfind),
-            b"web-dav.proppatch" => EventType::WebDav(WebDavEvent::Proppatch),
-            b"web-dav.get" => EventType::WebDav(WebDavEvent::Get),
-            b"web-dav.head" => EventType::WebDav(WebDavEvent::Head),
-            b"web-dav.report" => EventType::WebDav(WebDavEvent::Report),
-            b"web-dav.mkcol" => EventType::WebDav(WebDavEvent::Mkcol),
-            b"web-dav.mkcalendar" => EventType::WebDav(WebDavEvent::Mkcalendar),
-            b"web-dav.delete" => EventType::WebDav(WebDavEvent::Delete),
-            b"web-dav.put" => EventType::WebDav(WebDavEvent::Put),
-            b"web-dav.post" => EventType::WebDav(WebDavEvent::Post),
-            b"web-dav.patch" => EventType::WebDav(WebDavEvent::Patch),
-            b"web-dav.copy" => EventType::WebDav(WebDavEvent::Copy),
-            b"web-dav.move" => EventType::WebDav(WebDavEvent::Move),
-            b"web-dav.lock" => EventType::WebDav(WebDavEvent::Lock),
-            b"web-dav.unlock" => EventType::WebDav(WebDavEvent::Unlock),
-            b"web-dav.acl" => EventType::WebDav(WebDavEvent::Acl),
-            b"web-dav.options" => EventType::WebDav(WebDavEvent::Options),
-            b"web-dav.error" => EventType::WebDav(WebDavEvent::Error),
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     pub fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -1377,22 +691,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => "acme.tls-alpn-error",
             EventType::Acme(AcmeEvent::TokenNotFound) => "acme.token-not-found",
             EventType::Acme(AcmeEvent::Error) => "acme.error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::LlmResponse) => "ai.llm-response",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => "ai.api-error",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request) => "ai.request",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => "ai.spam-verdict",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped) => "ai.spam-skipped",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => "ai.breaker-open",
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid) => "arc.chain-invalid",
             EventType::Arc(ArcEvent::SignatureInvalid) => "arc.signature-invalid",
             EventType::Arc(ArcEvent::HashMismatch) => "arc.hash-mismatch",
@@ -1711,12 +1009,6 @@ impl EventType {
             EventType::Limit(LimitEvent::ConcurrentConnection) => "limit.concurrent-connection",
             EventType::Limit(LimitEvent::Quota) => "limit.quota",
             EventType::Limit(LimitEvent::BlobQuota) => "limit.blob-quota",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => "limit.tenant-quota",
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => "limit.too-many-requests",
             EventType::Limit(LimitEvent::MemoryBudget) => "limit.memory-budget",
             EventType::MailAuth(MailAuthEvent::ParseError) => "mail-auth.parse-error",
@@ -1919,34 +1211,6 @@ impl EventType {
             EventType::Resource(ResourceEvent::ApplicationUnpacked) => {
                 "resource.application-unpacked"
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Request) => "scim.request",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Forbidden) => "scim.forbidden",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Conflict) => "scim.conflict",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Error) => "scim.error",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceCreated) => "scim.resource-created",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceUpdated) => "scim.resource-updated",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceDeleted) => "scim.resource-deleted",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Query) => "scim.query",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkProcessed) => "scim.bulk-processed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkAborted) => "scim.bulk-aborted",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::RollbackFailed) => "scim.rollback-failed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::AttributeIgnored) => "scim.attribute-ignored",
-            // SPDX-SnippetEnd
             EventType::SearchIndex(SearchIndexEvent::ManagerStarted) => {
                 "search-index.manager-started"
             }
@@ -1982,12 +1246,6 @@ impl EventType {
             EventType::Server(ServerEvent::Shutdown) => "server.shutdown",
             EventType::Server(ServerEvent::StartupError) => "server.startup-error",
             EventType::Server(ServerEvent::ThreadError) => "server.thread-error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Server(ServerEvent::Licensing) => "server.licensing",
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::RecoveryMode) => "server.recovery-mode",
             EventType::Server(ServerEvent::BootstrapMode) => "server.bootstrap-mode",
             EventType::Sieve(SieveEvent::ActionAccept) => "sieve.action-accept",
@@ -2174,14 +1432,6 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => {
                 "task-manager.manager-started"
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => "telemetry.alert-event",
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => "telemetry.alert-message",
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => "telemetry.log-error",
             EventType::Telemetry(TelemetryEvent::WebhookError) => "telemetry.webhook-error",
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => {
@@ -2196,12 +1446,6 @@ impl EventType {
             EventType::Telemetry(TelemetryEvent::JournalError) => "telemetry.journal-error",
             EventType::Telemetry(TelemetryEvent::EventsDropped) => "telemetry.events-dropped",
             EventType::Telemetry(TelemetryEvent::MetricsCollected) => "telemetry.metrics-collected",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::MetricsStored) => "telemetry.metrics-stored",
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::MetricsPushed) => "telemetry.metrics-pushed",
             EventType::Tls(TlsEvent::Handshake) => "tls.handshake",
             EventType::Tls(TlsEvent::HandshakeError) => "tls.handshake-error",
@@ -2260,22 +1504,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => 24,
             EventType::Acme(AcmeEvent::TokenNotFound) => 26,
             EventType::Acme(AcmeEvent::Error) => 15,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::LlmResponse) => 539,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => 540,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request) => 621,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => 622,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped) => 623,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => 624,
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid) => 647,
             EventType::Arc(ArcEvent::SignatureInvalid) => 648,
             EventType::Arc(ArcEvent::HashMismatch) => 649,
@@ -2532,12 +1760,6 @@ impl EventType {
             EventType::Limit(LimitEvent::ConcurrentConnection) => 223,
             EventType::Limit(LimitEvent::Quota) => 226,
             EventType::Limit(LimitEvent::BlobQuota) => 221,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => 536,
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => 229,
             EventType::Limit(LimitEvent::MemoryBudget) => 627,
             EventType::MailAuth(MailAuthEvent::ParseError) => 238,
@@ -2682,34 +1904,6 @@ impl EventType {
             EventType::Resource(ResourceEvent::DownloadExternal) => 371,
             EventType::Resource(ResourceEvent::ApplicationUpdated) => 584,
             EventType::Resource(ResourceEvent::ApplicationUnpacked) => 585,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Request) => 609,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Forbidden) => 610,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Conflict) => 611,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Error) => 612,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceCreated) => 613,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceUpdated) => 614,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceDeleted) => 615,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Query) => 616,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkProcessed) => 617,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkAborted) => 618,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::RollbackFailed) => 619,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::AttributeIgnored) => 620,
-            // SPDX-SnippetEnd
             EventType::SearchIndex(SearchIndexEvent::ManagerStarted) => 629,
             EventType::SearchIndex(SearchIndexEvent::PartitionsAcquired) => 630,
             EventType::SearchIndex(SearchIndexEvent::PartitionLocked) => 631,
@@ -2731,12 +1925,6 @@ impl EventType {
             EventType::Server(ServerEvent::Shutdown) => 376,
             EventType::Server(ServerEvent::StartupError) => 378,
             EventType::Server(ServerEvent::ThreadError) => 379,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Server(ServerEvent::Licensing) => 375,
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::RecoveryMode) => 586,
             EventType::Server(ServerEvent::BootstrapMode) => 587,
             EventType::Sieve(SieveEvent::ActionAccept) => 380,
@@ -2909,14 +2097,6 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound) => 129,
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => 134,
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => 351,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => 531,
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => 349,
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => 518,
             EventType::Telemetry(TelemetryEvent::WebhookError) => 522,
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => 519,
@@ -2925,12 +2105,6 @@ impl EventType {
             EventType::Telemetry(TelemetryEvent::JournalError) => 517,
             EventType::Telemetry(TelemetryEvent::EventsDropped) => 601,
             EventType::Telemetry(TelemetryEvent::MetricsCollected) => 135,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::MetricsStored) => 350,
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::MetricsPushed) => 130,
             EventType::Tls(TlsEvent::Handshake) => 526,
             EventType::Tls(TlsEvent::HandshakeError) => 527,
@@ -2985,22 +2159,6 @@ impl EventType {
             24 => Some(EventType::Acme(AcmeEvent::TlsAlpnError)),
             26 => Some(EventType::Acme(AcmeEvent::TokenNotFound)),
             15 => Some(EventType::Acme(AcmeEvent::Error)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            539 => Some(EventType::Ai(AiEvent::LlmResponse)),
-            #[cfg(feature = "enterprise")]
-            540 => Some(EventType::Ai(AiEvent::ApiError)),
-            #[cfg(feature = "enterprise")]
-            621 => Some(EventType::Ai(AiEvent::Request)),
-            #[cfg(feature = "enterprise")]
-            622 => Some(EventType::Ai(AiEvent::SpamVerdict)),
-            #[cfg(feature = "enterprise")]
-            623 => Some(EventType::Ai(AiEvent::SpamSkipped)),
-            #[cfg(feature = "enterprise")]
-            624 => Some(EventType::Ai(AiEvent::BreakerOpen)),
-            // SPDX-SnippetEnd
             647 => Some(EventType::Arc(ArcEvent::ChainInvalid)),
             648 => Some(EventType::Arc(ArcEvent::SignatureInvalid)),
             649 => Some(EventType::Arc(ArcEvent::HashMismatch)),
@@ -3275,12 +2433,6 @@ impl EventType {
             223 => Some(EventType::Limit(LimitEvent::ConcurrentConnection)),
             226 => Some(EventType::Limit(LimitEvent::Quota)),
             221 => Some(EventType::Limit(LimitEvent::BlobQuota)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            536 => Some(EventType::Limit(LimitEvent::TenantQuota)),
-            // SPDX-SnippetEnd
             229 => Some(EventType::Limit(LimitEvent::TooManyRequests)),
             627 => Some(EventType::Limit(LimitEvent::MemoryBudget)),
             238 => Some(EventType::MailAuth(MailAuthEvent::ParseError)),
@@ -3445,34 +2597,6 @@ impl EventType {
             371 => Some(EventType::Resource(ResourceEvent::DownloadExternal)),
             584 => Some(EventType::Resource(ResourceEvent::ApplicationUpdated)),
             585 => Some(EventType::Resource(ResourceEvent::ApplicationUnpacked)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            609 => Some(EventType::Scim(ScimEvent::Request)),
-            #[cfg(feature = "enterprise")]
-            610 => Some(EventType::Scim(ScimEvent::Forbidden)),
-            #[cfg(feature = "enterprise")]
-            611 => Some(EventType::Scim(ScimEvent::Conflict)),
-            #[cfg(feature = "enterprise")]
-            612 => Some(EventType::Scim(ScimEvent::Error)),
-            #[cfg(feature = "enterprise")]
-            613 => Some(EventType::Scim(ScimEvent::ResourceCreated)),
-            #[cfg(feature = "enterprise")]
-            614 => Some(EventType::Scim(ScimEvent::ResourceUpdated)),
-            #[cfg(feature = "enterprise")]
-            615 => Some(EventType::Scim(ScimEvent::ResourceDeleted)),
-            #[cfg(feature = "enterprise")]
-            616 => Some(EventType::Scim(ScimEvent::Query)),
-            #[cfg(feature = "enterprise")]
-            617 => Some(EventType::Scim(ScimEvent::BulkProcessed)),
-            #[cfg(feature = "enterprise")]
-            618 => Some(EventType::Scim(ScimEvent::BulkAborted)),
-            #[cfg(feature = "enterprise")]
-            619 => Some(EventType::Scim(ScimEvent::RollbackFailed)),
-            #[cfg(feature = "enterprise")]
-            620 => Some(EventType::Scim(ScimEvent::AttributeIgnored)),
-            // SPDX-SnippetEnd
             629 => Some(EventType::SearchIndex(SearchIndexEvent::ManagerStarted)),
             630 => Some(EventType::SearchIndex(SearchIndexEvent::PartitionsAcquired)),
             631 => Some(EventType::SearchIndex(SearchIndexEvent::PartitionLocked)),
@@ -3494,12 +2618,6 @@ impl EventType {
             376 => Some(EventType::Server(ServerEvent::Shutdown)),
             378 => Some(EventType::Server(ServerEvent::StartupError)),
             379 => Some(EventType::Server(ServerEvent::ThreadError)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            375 => Some(EventType::Server(ServerEvent::Licensing)),
-            // SPDX-SnippetEnd
             586 => Some(EventType::Server(ServerEvent::RecoveryMode)),
             587 => Some(EventType::Server(ServerEvent::BootstrapMode)),
             380 => Some(EventType::Sieve(SieveEvent::ActionAccept)),
@@ -3672,14 +2790,6 @@ impl EventType {
             129 => Some(EventType::TaskManager(TaskManagerEvent::MetadataNotFound)),
             134 => Some(EventType::TaskManager(TaskManagerEvent::SchedulerStarted)),
             351 => Some(EventType::TaskManager(TaskManagerEvent::ManagerStarted)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            531 => Some(EventType::Telemetry(TelemetryEvent::AlertEvent)),
-            #[cfg(feature = "enterprise")]
-            349 => Some(EventType::Telemetry(TelemetryEvent::AlertMessage)),
-            // SPDX-SnippetEnd
             518 => Some(EventType::Telemetry(TelemetryEvent::LogError)),
             522 => Some(EventType::Telemetry(TelemetryEvent::WebhookError)),
             519 => Some(EventType::Telemetry(TelemetryEvent::OtelExporterError)),
@@ -3692,12 +2802,6 @@ impl EventType {
             517 => Some(EventType::Telemetry(TelemetryEvent::JournalError)),
             601 => Some(EventType::Telemetry(TelemetryEvent::EventsDropped)),
             135 => Some(EventType::Telemetry(TelemetryEvent::MetricsCollected)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            350 => Some(EventType::Telemetry(TelemetryEvent::MetricsStored)),
-            // SPDX-SnippetEnd
             130 => Some(EventType::Telemetry(TelemetryEvent::MetricsPushed)),
             526 => Some(EventType::Tls(TlsEvent::Handshake)),
             527 => Some(EventType::Tls(TlsEvent::HandshakeError)),
@@ -3754,12 +2858,6 @@ impl EventType {
             EventType::Registry(RegistryEvent::ValidationError) => Level::Error,
             EventType::Resource(ResourceEvent::BadParameters) => Level::Error,
             EventType::Resource(ResourceEvent::Error) => Level::Error,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::RollbackFailed) => Level::Error,
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::StartupError) => Level::Error,
             EventType::Server(ServerEvent::ThreadError) => Level::Error,
             EventType::Sieve(SieveEvent::UnexpectedError) => Level::Error,
@@ -3798,12 +2896,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::OrderReady) => Level::Info,
             EventType::Acme(AcmeEvent::OrderValid) => Level::Info,
             EventType::Acme(AcmeEvent::TlsAlpnReceived) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => Level::Info,
-            // SPDX-SnippetEnd
             EventType::Auth(AuthEvent::Success) => Level::Info,
             EventType::Auth(AuthEvent::ClientRegistration) => Level::Info,
             EventType::Cache(CacheEvent::SwapSkip) => Level::Info,
@@ -3871,12 +2963,6 @@ impl EventType {
             EventType::IncomingReport(IncomingReportEvent::TlsRpcParseFailed) => Level::Info,
             EventType::IncomingReport(IncomingReportEvent::ArfParseFailed) => Level::Info,
             EventType::IncomingReport(IncomingReportEvent::DecompressError) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => Level::Info,
-            // SPDX-SnippetEnd
             EventType::MessageIngest(MessageIngestEvent::Ham) => Level::Info,
             EventType::MessageIngest(MessageIngestEvent::Spam) => Level::Info,
             EventType::MessageIngest(MessageIngestEvent::ImapAppend) => Level::Info,
@@ -3929,20 +3015,6 @@ impl EventType {
             EventType::Queue(QueueEvent::QuotaExceeded) => Level::Info,
             EventType::Resource(ResourceEvent::DownloadExternal) => Level::Info,
             EventType::Resource(ResourceEvent::ApplicationUpdated) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Forbidden) => Level::Info,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Conflict) => Level::Info,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceCreated) => Level::Info,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceUpdated) => Level::Info,
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceDeleted) => Level::Info,
-            // SPDX-SnippetEnd
             EventType::SearchIndex(SearchIndexEvent::ManagerStarted) => Level::Info,
             EventType::Security(SecurityEvent::AuthenticationBan) => Level::Info,
             EventType::Security(SecurityEvent::AbuseBan) => Level::Info,
@@ -3955,12 +3027,6 @@ impl EventType {
             EventType::Security(SecurityEvent::Unauthorized) => Level::Info,
             EventType::Server(ServerEvent::Startup) => Level::Info,
             EventType::Server(ServerEvent::Shutdown) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Server(ServerEvent::Licensing) => Level::Info,
-            // SPDX-SnippetEnd
             EventType::Sieve(SieveEvent::SendMessage) => Level::Info,
             EventType::Smtp(SmtpEvent::ConcurrencyLimitExceeded) => Level::Info,
             EventType::Smtp(SmtpEvent::TransferLimitExceeded) => Level::Info,
@@ -4019,22 +3085,10 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::TaskExpired) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => Level::Info,
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::MetricsCollected) => Level::Info,
             EventType::Tls(TlsEvent::Handshake) => Level::Info,
             EventType::Tls(TlsEvent::ExpiredCertificateRemoved) => Level::Info,
             EventType::TlsRpt(TlsRptEvent::RecordFetchError) => Level::Info,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::LlmResponse) => Level::Trace,
-            // SPDX-SnippetEnd
             EventType::Auth(AuthEvent::MfaRequired) => Level::Trace,
             EventType::Cache(CacheEvent::Invalidate) => Level::Trace,
             EventType::Cluster(ClusterEvent::MessageReceived) => Level::Trace,
@@ -4072,14 +3126,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::OrderInvalid) => Level::Warn,
             EventType::Acme(AcmeEvent::TlsAlpnError) => Level::Warn,
             EventType::Acme(AcmeEvent::TokenNotFound) => Level::Warn,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => Level::Warn,
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => Level::Warn,
-            // SPDX-SnippetEnd
             EventType::Auth(AuthEvent::TooManyAttempts) => Level::Warn,
             EventType::Cache(CacheEvent::SwapError) => Level::Warn,
             EventType::Calendar(CalendarEvent::AlarmFailed) => Level::Warn,
@@ -4115,12 +3161,6 @@ impl EventType {
             EventType::Network(NetworkEvent::ProxyError) => Level::Warn,
             EventType::Queue(QueueEvent::BackPressure) => Level::Warn,
             EventType::Registry(RegistryEvent::BuildWarning) => Level::Warn,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkAborted) => Level::Warn,
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::RecoveryMode) => Level::Warn,
             EventType::Server(ServerEvent::BootstrapMode) => Level::Warn,
             EventType::Sieve(SieveEvent::MessageTooLarge) => Level::Warn,
@@ -4135,12 +3175,6 @@ impl EventType {
             EventType::Store(StoreEvent::BlobMissingMarker) => Level::Warn,
             EventType::TaskManager(TaskManagerEvent::TaskFailed) => Level::Warn,
             EventType::TaskManager(TaskManagerEvent::TaskStalled) => Level::Warn,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => Level::Warn,
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => Level::Warn,
             EventType::Telemetry(TelemetryEvent::WebhookError) => Level::Warn,
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => Level::Warn,
@@ -4178,22 +3212,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => "ACME TLS ALPN error",
             EventType::Acme(AcmeEvent::TokenNotFound) => "ACME token not found",
             EventType::Acme(AcmeEvent::Error) => "ACME error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::LlmResponse) => "LLM response",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => "AI API error",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request) => "AI request completed",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => "AI spam verdict",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped) => "AI spam classifier skipped",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => "AI model circuit breaker open",
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid) => "ARC chain invalid",
             EventType::Arc(ArcEvent::SignatureInvalid) => "ARC signature invalid",
             EventType::Arc(ArcEvent::HashMismatch) => "ARC body hash mismatch",
@@ -4508,12 +3526,6 @@ impl EventType {
             }
             EventType::Limit(LimitEvent::Quota) => "Quota limit reached",
             EventType::Limit(LimitEvent::BlobQuota) => "Blob quota limit reached",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => "Tenant quota limit reached",
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => "Too many requests",
             EventType::Limit(LimitEvent::MemoryBudget) => "Memory budget exceeded",
             EventType::MailAuth(MailAuthEvent::ParseError) => "Mail authentication parse error",
@@ -4724,34 +3736,6 @@ impl EventType {
             EventType::Resource(ResourceEvent::ApplicationUnpacked) => {
                 "Application resource unpacked"
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Request) => "SCIM request handled",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Forbidden) => "SCIM operation forbidden",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Conflict) => "SCIM resource conflict",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Error) => "SCIM request failed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceCreated) => "SCIM resource created",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceUpdated) => "SCIM resource updated",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceDeleted) => "SCIM resource deleted",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Query) => "SCIM query executed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkProcessed) => "SCIM bulk request processed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkAborted) => "SCIM bulk request aborted",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::RollbackFailed) => "SCIM rollback failed",
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::AttributeIgnored) => "SCIM attribute ignored",
-            // SPDX-SnippetEnd
             EventType::SearchIndex(SearchIndexEvent::ManagerStarted) => {
                 "Search index manager started"
             }
@@ -4789,12 +3773,6 @@ impl EventType {
             EventType::Server(ServerEvent::Shutdown) => "Shutting down Stalwart Server",
             EventType::Server(ServerEvent::StartupError) => "Server startup error",
             EventType::Server(ServerEvent::ThreadError) => "Server thread error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Server(ServerEvent::Licensing) => "Server licensing event",
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::RecoveryMode) => "Server started in recovery mode",
             EventType::Server(ServerEvent::BootstrapMode) => "Server started in bootstrap mode",
             EventType::Sieve(SieveEvent::ActionAccept) => "Sieve action: Accept",
@@ -4981,14 +3959,6 @@ impl EventType {
             }
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted) => "Task scheduler started",
             EventType::TaskManager(TaskManagerEvent::ManagerStarted) => "Task manager started",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => "Alert event triggered",
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => "Alert message sent",
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => "Log collector error",
             EventType::Telemetry(TelemetryEvent::WebhookError) => "Webhook collector error",
             EventType::Telemetry(TelemetryEvent::OtelExporterError) => {
@@ -5003,12 +3973,6 @@ impl EventType {
             EventType::Telemetry(TelemetryEvent::JournalError) => "Journal collector error",
             EventType::Telemetry(TelemetryEvent::EventsDropped) => "Telemetry events dropped",
             EventType::Telemetry(TelemetryEvent::MetricsCollected) => "Metrics collected",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::MetricsStored) => "Metric store",
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::MetricsPushed) => "Metrics pushed",
             EventType::Tls(TlsEvent::Handshake) => "TLS handshake",
             EventType::Tls(TlsEvent::HandshakeError) => "TLS handshake error",
@@ -5153,12 +4117,6 @@ impl EventType {
             EventType::Limit(LimitEvent::ConcurrentConnection) => "Too many concurrent connections",
             EventType::Limit(LimitEvent::Quota) => "Quota exceeded",
             EventType::Limit(LimitEvent::BlobQuota) => "Blob quota exceeded",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => "Tenant quota exceeded",
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => "Too many requests",
             EventType::Limit(LimitEvent::MemoryBudget) => "Insufficient memory available",
             EventType::ManageSieve(ManageSieveEvent::ConnectionStart) => "ManageSieve error",
@@ -5368,20 +4326,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => "stalwart.acme.tls_alpn_error",
             EventType::Acme(AcmeEvent::TokenNotFound) => "stalwart.acme.token_not_found",
             EventType::Acme(AcmeEvent::Error) => "stalwart.acme.error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => "stalwart.ai.api_error",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request) => "stalwart.ai.request",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => "stalwart.ai.spam_verdict",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped) => "stalwart.ai.spam_skipped",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => "stalwart.ai.breaker_open",
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid) => "stalwart.arc.chain_invalid",
             EventType::Arc(ArcEvent::SignatureInvalid) => "stalwart.arc.signature_invalid",
             EventType::Arc(ArcEvent::HashMismatch) => "stalwart.arc.hash_mismatch",
@@ -5629,12 +4573,6 @@ impl EventType {
             }
             EventType::Limit(LimitEvent::Quota) => "stalwart.limit.quota",
             EventType::Limit(LimitEvent::BlobQuota) => "stalwart.limit.blob_quota",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => "stalwart.limit.tenant_quota",
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => "stalwart.limit.too_many_requests",
             EventType::Limit(LimitEvent::MemoryBudget) => "stalwart.limit.memory_budget",
             EventType::MailAuth(MailAuthEvent::ParseError) => "stalwart.mail_auth.parse_error",
@@ -5923,16 +4861,6 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound) => {
                 "stalwart.task_manager.metadata_not_found"
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => "stalwart.telemetry.alert_event",
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => {
-                "stalwart.telemetry.alert_message"
-            }
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => "stalwart.telemetry.log_error",
             EventType::Telemetry(TelemetryEvent::WebhookError) => {
                 "stalwart.telemetry.webhook_error"
@@ -5971,20 +4899,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => "stalwart_acme_tls_alpn_error_total",
             EventType::Acme(AcmeEvent::TokenNotFound) => "stalwart_acme_token_not_found_total",
             EventType::Acme(AcmeEvent::Error) => "stalwart_acme_error_total",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError) => "stalwart_ai_api_error_total",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request) => "stalwart_ai_request_total",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict) => "stalwart_ai_spam_verdict_total",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped) => "stalwart_ai_spam_skipped_total",
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen) => "stalwart_ai_breaker_open_total",
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid) => "stalwart_arc_chain_invalid_total",
             EventType::Arc(ArcEvent::SignatureInvalid) => "stalwart_arc_signature_invalid_total",
             EventType::Arc(ArcEvent::HashMismatch) => "stalwart_arc_hash_mismatch_total",
@@ -6286,12 +5200,6 @@ impl EventType {
             }
             EventType::Limit(LimitEvent::Quota) => "stalwart_limit_quota_total",
             EventType::Limit(LimitEvent::BlobQuota) => "stalwart_limit_blob_quota_total",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota) => "stalwart_limit_tenant_quota_total",
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests) => {
                 "stalwart_limit_too_many_requests_total"
             }
@@ -6648,18 +5556,6 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound) => {
                 "stalwart_task_manager_metadata_not_found_total"
             }
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent) => {
-                "stalwart_telemetry_alert_event_total"
-            }
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage) => {
-                "stalwart_telemetry_alert_message_total"
-            }
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError) => "stalwart_telemetry_log_error_total",
             EventType::Telemetry(TelemetryEvent::WebhookError) => {
                 "stalwart_telemetry_webhook_error_total"
@@ -6706,22 +5602,6 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError),
             EventType::Acme(AcmeEvent::TokenNotFound),
             EventType::Acme(AcmeEvent::Error),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::LlmResponse),
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::ApiError),
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::Request),
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamVerdict),
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::SpamSkipped),
-            #[cfg(feature = "enterprise")]
-            EventType::Ai(AiEvent::BreakerOpen),
-            // SPDX-SnippetEnd
             EventType::Arc(ArcEvent::ChainInvalid),
             EventType::Arc(ArcEvent::SignatureInvalid),
             EventType::Arc(ArcEvent::HashMismatch),
@@ -6978,12 +5858,6 @@ impl EventType {
             EventType::Limit(LimitEvent::ConcurrentConnection),
             EventType::Limit(LimitEvent::Quota),
             EventType::Limit(LimitEvent::BlobQuota),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Limit(LimitEvent::TenantQuota),
-            // SPDX-SnippetEnd
             EventType::Limit(LimitEvent::TooManyRequests),
             EventType::Limit(LimitEvent::MemoryBudget),
             EventType::MailAuth(MailAuthEvent::ParseError),
@@ -7128,34 +6002,6 @@ impl EventType {
             EventType::Resource(ResourceEvent::DownloadExternal),
             EventType::Resource(ResourceEvent::ApplicationUpdated),
             EventType::Resource(ResourceEvent::ApplicationUnpacked),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Request),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Forbidden),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Conflict),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Error),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceCreated),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceUpdated),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::ResourceDeleted),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::Query),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkProcessed),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::BulkAborted),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::RollbackFailed),
-            #[cfg(feature = "enterprise")]
-            EventType::Scim(ScimEvent::AttributeIgnored),
-            // SPDX-SnippetEnd
             EventType::SearchIndex(SearchIndexEvent::ManagerStarted),
             EventType::SearchIndex(SearchIndexEvent::PartitionsAcquired),
             EventType::SearchIndex(SearchIndexEvent::PartitionLocked),
@@ -7177,12 +6023,6 @@ impl EventType {
             EventType::Server(ServerEvent::Shutdown),
             EventType::Server(ServerEvent::StartupError),
             EventType::Server(ServerEvent::ThreadError),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Server(ServerEvent::Licensing),
-            // SPDX-SnippetEnd
             EventType::Server(ServerEvent::RecoveryMode),
             EventType::Server(ServerEvent::BootstrapMode),
             EventType::Sieve(SieveEvent::ActionAccept),
@@ -7355,14 +6195,6 @@ impl EventType {
             EventType::TaskManager(TaskManagerEvent::MetadataNotFound),
             EventType::TaskManager(TaskManagerEvent::SchedulerStarted),
             EventType::TaskManager(TaskManagerEvent::ManagerStarted),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertEvent),
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::AlertMessage),
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::LogError),
             EventType::Telemetry(TelemetryEvent::WebhookError),
             EventType::Telemetry(TelemetryEvent::OtelExporterError),
@@ -7371,12 +6203,6 @@ impl EventType {
             EventType::Telemetry(TelemetryEvent::JournalError),
             EventType::Telemetry(TelemetryEvent::EventsDropped),
             EventType::Telemetry(TelemetryEvent::MetricsCollected),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            EventType::Telemetry(TelemetryEvent::MetricsStored),
-            // SPDX-SnippetEnd
             EventType::Telemetry(TelemetryEvent::MetricsPushed),
             EventType::Tls(TlsEvent::Handshake),
             EventType::Tls(TlsEvent::HandshakeError),
@@ -7411,418 +6237,6 @@ impl EventType {
 }
 
 impl MetricType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            MetricType,
-            b"acme.auth-error" => MetricType::AcmeAuthError,
-            b"acme.auth-too-many-attempts" => MetricType::AcmeAuthTooManyAttempts,
-            b"acme.order-completed" => MetricType::AcmeOrderCompleted,
-            b"acme.order-invalid" => MetricType::AcmeOrderInvalid,
-            b"acme.client-missing-sni" => MetricType::AcmeClientMissingSni,
-            b"acme.tls-alpn-error" => MetricType::AcmeTlsAlpnError,
-            b"acme.token-not-found" => MetricType::AcmeTokenNotFound,
-            b"acme.error" => MetricType::AcmeError,
-            b"ai.request-time" => MetricType::AiRequestTime,
-            b"ai.input-tokens" => MetricType::AiInputTokens,
-            b"ai.output-tokens" => MetricType::AiOutputTokens,
-            b"ai.api-error" => MetricType::AiApiError,
-            b"ai.request" => MetricType::AiRequest,
-            b"ai.spam-verdict" => MetricType::AiSpamVerdict,
-            b"ai.spam-skipped" => MetricType::AiSpamSkipped,
-            b"ai.breaker-open" => MetricType::AiBreakerOpen,
-            b"arc.chain-invalid" => MetricType::ArcChainInvalid,
-            b"arc.signature-invalid" => MetricType::ArcSignatureInvalid,
-            b"arc.hash-mismatch" => MetricType::ArcHashMismatch,
-            b"auth.success" => MetricType::AuthSuccess,
-            b"auth.failed" => MetricType::AuthFailed,
-            b"auth.too-many-attempts" => MetricType::AuthTooManyAttempts,
-            b"auth.error" => MetricType::AuthError,
-            b"cache.messages-size" => MetricType::CacheMessagesSize,
-            b"cache.messages-large-size" => MetricType::CacheMessagesLargeSize,
-            b"cache.size" => MetricType::CacheSize,
-            b"cache.swap-pending" => MetricType::CacheSwapPending,
-            b"cache.miss" => MetricType::CacheMiss,
-            b"cache.hit" => MetricType::CacheHit,
-            b"cache.stale" => MetricType::CacheStale,
-            b"cache.entry-too-large" => MetricType::CacheEntryTooLarge,
-            b"cache.swap-hit" => MetricType::CacheSwapHit,
-            b"cache.swap-miss" => MetricType::CacheSwapMiss,
-            b"cache.swap-write" => MetricType::CacheSwapWrite,
-            b"cache.swap-error" => MetricType::CacheSwapError,
-            b"calendar.alarm-sent" => MetricType::CalendarAlarmSent,
-            b"calendar.alarm-failed" => MetricType::CalendarAlarmFailed,
-            b"calendar.itip-message-sent" => MetricType::CalendarItipMessageSent,
-            b"calendar.itip-message-received" => MetricType::CalendarItipMessageReceived,
-            b"calendar.itip-message-error" => MetricType::CalendarItipMessageError,
-            b"cluster.subscriber-error" => MetricType::ClusterSubscriberError,
-            b"cluster.subscriber-disconnected" => MetricType::ClusterSubscriberDisconnected,
-            b"cluster.publisher-error" => MetricType::ClusterPublisherError,
-            b"dane.authentication-success" => MetricType::DaneAuthenticationSuccess,
-            b"dane.authentication-failure" => MetricType::DaneAuthenticationFailure,
-            b"dane.no-certificates-found" => MetricType::DaneNoCertificatesFound,
-            b"dane.certificate-parse-error" => MetricType::DaneCertificateParseError,
-            b"dane.tlsa-record-fetch-error" => MetricType::DaneTlsaRecordFetchError,
-            b"dane.tlsa-record-not-found" => MetricType::DaneTlsaRecordNotFound,
-            b"dane.tlsa-record-not-dnssec-signed" => MetricType::DaneTlsaRecordNotDnssecSigned,
-            b"dane.tlsa-record-invalid" => MetricType::DaneTlsaRecordInvalid,
-            b"dane.bogus-dnssec-record" => MetricType::DaneBogusDnssecRecord,
-            b"delivery.total-time" => MetricType::DeliveryTotalTime,
-            b"delivery.attempt-time" => MetricType::DeliveryAttemptTime,
-            b"delivery.active-connections" => MetricType::DeliveryActiveConnections,
-            b"delivery.attempt-start" => MetricType::DeliveryAttemptStart,
-            b"delivery.attempt-end" => MetricType::DeliveryAttemptEnd,
-            b"delivery.completed" => MetricType::DeliveryCompleted,
-            b"delivery.mx-lookup-failed" => MetricType::DeliveryMxLookupFailed,
-            b"delivery.ip-lookup-failed" => MetricType::DeliveryIpLookupFailed,
-            b"delivery.null-mx" => MetricType::DeliveryNullMx,
-            b"delivery.greeting-failed" => MetricType::DeliveryGreetingFailed,
-            b"delivery.ehlo-rejected" => MetricType::DeliveryEhloRejected,
-            b"delivery.auth-failed" => MetricType::DeliveryAuthFailed,
-            b"delivery.mail-from-rejected" => MetricType::DeliveryMailFromRejected,
-            b"delivery.delivered" => MetricType::DeliveryDelivered,
-            b"delivery.rcpt-to-rejected" => MetricType::DeliveryRcptToRejected,
-            b"delivery.rcpt-to-failed" => MetricType::DeliveryRcptToFailed,
-            b"delivery.message-rejected" => MetricType::DeliveryMessageRejected,
-            b"delivery.start-tls-unavailable" => MetricType::DeliveryStartTlsUnavailable,
-            b"delivery.start-tls-error" => MetricType::DeliveryStartTlsError,
-            b"delivery.start-tls-disabled" => MetricType::DeliveryStartTlsDisabled,
-            b"delivery.implicit-tls-error" => MetricType::DeliveryImplicitTlsError,
-            b"delivery.concurrency-limit-exceeded" => MetricType::DeliveryConcurrencyLimitExceeded,
-            b"delivery.rate-limit-exceeded" => MetricType::DeliveryRateLimitExceeded,
-            b"delivery.double-bounce" => MetricType::DeliveryDoubleBounce,
-            b"delivery.dsn-success" => MetricType::DeliveryDsnSuccess,
-            b"delivery.dsn-temp-fail" => MetricType::DeliveryDsnTempFail,
-            b"delivery.dsn-perm-fail" => MetricType::DeliveryDsnPermFail,
-            b"dkim.pass" => MetricType::DkimPass,
-            b"dkim.neutral" => MetricType::DkimNeutral,
-            b"dkim.fail" => MetricType::DkimFail,
-            b"dkim.perm-error" => MetricType::DkimPermError,
-            b"dkim.temp-error" => MetricType::DkimTempError,
-            b"dkim.none" => MetricType::DkimNone,
-            b"dkim.signature-invalid" => MetricType::DkimSignatureInvalid,
-            b"dkim.public-key-error" => MetricType::DkimPublicKeyError,
-            b"dkim.verification-failed" => MetricType::DkimVerificationFailed,
-            b"dkim.hash-mismatch" => MetricType::DkimHashMismatch,
-            b"dkim.signer-not-found" => MetricType::DkimSignerNotFound,
-            b"dkim2.instance-invalid" => MetricType::Dkim2InstanceInvalid,
-            b"dkim2.signature-invalid" => MetricType::Dkim2SignatureInvalid,
-            b"dkim2.chain-invalid" => MetricType::Dkim2ChainInvalid,
-            b"dkim2.timestamp-invalid" => MetricType::Dkim2TimestampInvalid,
-            b"dkim2.envelope-mismatch" => MetricType::Dkim2EnvelopeMismatch,
-            b"dkim2.custody-broken" => MetricType::Dkim2CustodyBroken,
-            b"dkim2.public-key-error" => MetricType::Dkim2PublicKeyError,
-            b"dkim2.verification-failed" => MetricType::Dkim2VerificationFailed,
-            b"dkim2.hash-mismatch" => MetricType::Dkim2HashMismatch,
-            b"dkim2.recipe-error" => MetricType::Dkim2RecipeError,
-            b"dkim2.signing-failed" => MetricType::Dkim2SigningFailed,
-            b"dkim2.dsn-not-aligned" => MetricType::Dkim2DsnNotAligned,
-            b"dkim2.dsn-propagated" => MetricType::Dkim2DsnPropagated,
-            b"dmarc.pass" => MetricType::DmarcPass,
-            b"dmarc.fail" => MetricType::DmarcFail,
-            b"dmarc.perm-error" => MetricType::DmarcPermError,
-            b"dmarc.temp-error" => MetricType::DmarcTempError,
-            b"dmarc.none" => MetricType::DmarcNone,
-            b"dns.lookup-time" => MetricType::DnsLookupTime,
-            b"dns.record-creation-failed" => MetricType::DnsRecordCreationFailed,
-            b"dns.record-deletion-failed" => MetricType::DnsRecordDeletionFailed,
-            b"dns.record-lookup-failed" => MetricType::DnsRecordLookupFailed,
-            b"dns.record-propagation-timeout" => MetricType::DnsRecordPropagationTimeout,
-            b"domain.count" => MetricType::DomainCount,
-            b"encryption.key-lookup-time" => MetricType::EncryptionKeyLookupTime,
-            b"encryption.encryption-skipped" => MetricType::EncryptionEncryptionSkipped,
-            b"encryption.at-rest-encrypted" => MetricType::EncryptionAtRestEncrypted,
-            b"encryption.gateway-encrypted" => MetricType::EncryptionGatewayEncrypted,
-            b"encryption.gateway-plaintext" => MetricType::EncryptionGatewayPlaintext,
-            b"encryption.gateway-bounced" => MetricType::EncryptionGatewayBounced,
-            b"encryption.key-lookup" => MetricType::EncryptionKeyLookup,
-            b"encryption.key-harvested" => MetricType::EncryptionKeyHarvested,
-            b"encryption.key-change" => MetricType::EncryptionKeyChange,
-            b"encryption.crl-fetch-failed" => MetricType::EncryptionCrlFetchFailed,
-            b"encryption.dnssec-bogus" => MetricType::EncryptionDnssecBogus,
-            b"eval.error" => MetricType::EvalError,
-            b"eval.directory-not-found" => MetricType::EvalDirectoryNotFound,
-            b"eval.store-not-found" => MetricType::EvalStoreNotFound,
-            b"http.request-time" => MetricType::HttpRequestTime,
-            b"http.active-connections" => MetricType::HttpActiveConnections,
-            b"http.connection-start" => MetricType::HttpConnectionStart,
-            b"http.error" => MetricType::HttpError,
-            b"http.request-body" => MetricType::HttpRequestBody,
-            b"http.response-body" => MetricType::HttpResponseBody,
-            b"http.x-forwarded-missing" => MetricType::HttpXForwardedMissing,
-            b"http.x-forwarded-invalid" => MetricType::HttpXForwardedInvalid,
-            b"imap.request-time" => MetricType::ImapRequestTime,
-            b"imap.active-connections" => MetricType::ImapActiveConnections,
-            b"imap.connection-start" => MetricType::ImapConnectionStart,
-            b"imap.connection-end" => MetricType::ImapConnectionEnd,
-            b"incoming-report.dmarc-report" => MetricType::IncomingReportDmarcReport,
-            b"incoming-report.dmarc-report-with-warnings" => MetricType::IncomingReportDmarcReportWithWarnings,
-            b"incoming-report.tls-report" => MetricType::IncomingReportTlsReport,
-            b"incoming-report.tls-report-with-warnings" => MetricType::IncomingReportTlsReportWithWarnings,
-            b"incoming-report.abuse-report" => MetricType::IncomingReportAbuseReport,
-            b"incoming-report.auth-failure-report" => MetricType::IncomingReportAuthFailureReport,
-            b"incoming-report.fraud-report" => MetricType::IncomingReportFraudReport,
-            b"incoming-report.not-spam-report" => MetricType::IncomingReportNotSpamReport,
-            b"incoming-report.virus-report" => MetricType::IncomingReportVirusReport,
-            b"incoming-report.other-report" => MetricType::IncomingReportOtherReport,
-            b"incoming-report.message-parse-failed" => MetricType::IncomingReportMessageParseFailed,
-            b"incoming-report.dmarc-parse-failed" => MetricType::IncomingReportDmarcParseFailed,
-            b"incoming-report.tls-rpc-parse-failed" => MetricType::IncomingReportTlsRpcParseFailed,
-            b"incoming-report.arf-parse-failed" => MetricType::IncomingReportArfParseFailed,
-            b"incoming-report.decompress-error" => MetricType::IncomingReportDecompressError,
-            b"iprev.pass" => MetricType::IprevPass,
-            b"iprev.fail" => MetricType::IprevFail,
-            b"iprev.perm-error" => MetricType::IprevPermError,
-            b"iprev.temp-error" => MetricType::IprevTempError,
-            b"iprev.none" => MetricType::IprevNone,
-            b"jmap.method-call" => MetricType::JmapMethodCall,
-            b"jmap.invalid-arguments" => MetricType::JmapInvalidArguments,
-            b"jmap.request-too-large" => MetricType::JmapRequestTooLarge,
-            b"jmap.unsupported-filter" => MetricType::JmapUnsupportedFilter,
-            b"jmap.unsupported-sort" => MetricType::JmapUnsupportedSort,
-            b"jmap.unknown-method" => MetricType::JmapUnknownMethod,
-            b"jmap.forbidden" => MetricType::JmapForbidden,
-            b"jmap.not-json" => MetricType::JmapNotJson,
-            b"jmap.not-request" => MetricType::JmapNotRequest,
-            b"jmap.websocket-start" => MetricType::JmapWebsocketStart,
-            b"jmap.websocket-error" => MetricType::JmapWebsocketError,
-            b"limit.size-request" => MetricType::LimitSizeRequest,
-            b"limit.size-upload" => MetricType::LimitSizeUpload,
-            b"limit.calls-in" => MetricType::LimitCallsIn,
-            b"limit.concurrent-request" => MetricType::LimitConcurrentRequest,
-            b"limit.concurrent-upload" => MetricType::LimitConcurrentUpload,
-            b"limit.concurrent-connection" => MetricType::LimitConcurrentConnection,
-            b"limit.quota" => MetricType::LimitQuota,
-            b"limit.blob-quota" => MetricType::LimitBlobQuota,
-            b"limit.tenant-quota" => MetricType::LimitTenantQuota,
-            b"limit.too-many-requests" => MetricType::LimitTooManyRequests,
-            b"limit.memory-budget" => MetricType::LimitMemoryBudget,
-            b"mail-auth.parse-error" => MetricType::MailAuthParseError,
-            b"mail-auth.missing-parameters" => MetricType::MailAuthMissingParameters,
-            b"mail-auth.no-headers-found" => MetricType::MailAuthNoHeadersFound,
-            b"mail-auth.crypto" => MetricType::MailAuthCrypto,
-            b"mail-auth.io" => MetricType::MailAuthIo,
-            b"mail-auth.base64" => MetricType::MailAuthBase64,
-            b"mail-auth.dns-error" => MetricType::MailAuthDnsError,
-            b"mail-auth.dns-record-not-found" => MetricType::MailAuthDnsRecordNotFound,
-            b"mail-auth.dns-invalid-record-type" => MetricType::MailAuthDnsInvalidRecordType,
-            b"mail-auth.policy-not-aligned" => MetricType::MailAuthPolicyNotAligned,
-            b"manage-sieve.connection-start" => MetricType::ManageSieveConnectionStart,
-            b"manage-sieve.connection-end" => MetricType::ManageSieveConnectionEnd,
-            b"message.size" => MetricType::MessageSize,
-            b"message.authenticated-size" => MetricType::MessageAuthenticatedSize,
-            b"message-ingest.time" => MetricType::MessageIngestTime,
-            b"message-ingest.ham" => MetricType::MessageIngestHam,
-            b"message-ingest.spam" => MetricType::MessageIngestSpam,
-            b"message-ingest.imap-append" => MetricType::MessageIngestImapAppend,
-            b"message-ingest.jmap-append" => MetricType::MessageIngestJmapAppend,
-            b"message-ingest.duplicate" => MetricType::MessageIngestDuplicate,
-            b"message-ingest.error" => MetricType::MessageIngestError,
-            b"milter.action-accept" => MetricType::MilterActionAccept,
-            b"milter.action-discard" => MetricType::MilterActionDiscard,
-            b"milter.action-reject" => MetricType::MilterActionReject,
-            b"milter.action-temp-fail" => MetricType::MilterActionTempFail,
-            b"milter.action-reply-code" => MetricType::MilterActionReplyCode,
-            b"milter.action-connection-failure" => MetricType::MilterActionConnectionFailure,
-            b"milter.action-shutdown" => MetricType::MilterActionShutdown,
-            b"mta-hook.action-accept" => MetricType::MtaHookActionAccept,
-            b"mta-hook.action-discard" => MetricType::MtaHookActionDiscard,
-            b"mta-hook.action-reject" => MetricType::MtaHookActionReject,
-            b"mta-hook.action-quarantine" => MetricType::MtaHookActionQuarantine,
-            b"mta-hook.error" => MetricType::MtaHookError,
-            b"mta-sts.authorized" => MetricType::MtaStsAuthorized,
-            b"mta-sts.not-authorized" => MetricType::MtaStsNotAuthorized,
-            b"mta-sts.invalid-policy" => MetricType::MtaStsInvalidPolicy,
-            b"network.timeout" => MetricType::NetworkTimeout,
-            b"outgoing-report.size" => MetricType::OutgoingReportSize,
-            b"outgoing-report.spf-report" => MetricType::OutgoingReportSpfReport,
-            b"outgoing-report.spf-rate-limited" => MetricType::OutgoingReportSpfRateLimited,
-            b"outgoing-report.dkim-report" => MetricType::OutgoingReportDkimReport,
-            b"outgoing-report.dkim-rate-limited" => MetricType::OutgoingReportDkimRateLimited,
-            b"outgoing-report.dmarc-report" => MetricType::OutgoingReportDmarcReport,
-            b"outgoing-report.dmarc-rate-limited" => MetricType::OutgoingReportDmarcRateLimited,
-            b"outgoing-report.dmarc-aggregate-report" => MetricType::OutgoingReportDmarcAggregateReport,
-            b"outgoing-report.tls-aggregate" => MetricType::OutgoingReportTlsAggregate,
-            b"outgoing-report.http-submission" => MetricType::OutgoingReportHttpSubmission,
-            b"outgoing-report.unauthorized-reporting-address" => MetricType::OutgoingReportUnauthorizedReportingAddress,
-            b"outgoing-report.reporting-address-validation-error" => MetricType::OutgoingReportReportingAddressValidationError,
-            b"outgoing-report.not-found" => MetricType::OutgoingReportNotFound,
-            b"outgoing-report.submission-error" => MetricType::OutgoingReportSubmissionError,
-            b"outgoing-report.no-recipients-found" => MetricType::OutgoingReportNoRecipientsFound,
-            b"pop3.request-time" => MetricType::Pop3RequestTime,
-            b"pop3.active-connections" => MetricType::Pop3ActiveConnections,
-            b"pop3.connection-start" => MetricType::Pop3ConnectionStart,
-            b"pop3.connection-end" => MetricType::Pop3ConnectionEnd,
-            b"push-subscription.success" => MetricType::PushSubscriptionSuccess,
-            b"push-subscription.error" => MetricType::PushSubscriptionError,
-            b"push-subscription.not-found" => MetricType::PushSubscriptionNotFound,
-            b"queue.count" => MetricType::QueueCount,
-            b"queue.message-queued" => MetricType::QueueMessageQueued,
-            b"queue.authenticated-message-queued" => MetricType::QueueAuthenticatedMessageQueued,
-            b"queue.report-queued" => MetricType::QueueReportQueued,
-            b"queue.dsn-queued" => MetricType::QueueDsnQueued,
-            b"queue.autogenerated-queued" => MetricType::QueueAutogeneratedQueued,
-            b"queue.rescheduled" => MetricType::QueueRescheduled,
-            b"queue.blob-not-found" => MetricType::QueueBlobNotFound,
-            b"queue.rate-limit-exceeded" => MetricType::QueueRateLimitExceeded,
-            b"queue.concurrency-limit-exceeded" => MetricType::QueueConcurrencyLimitExceeded,
-            b"queue.quota-exceeded" => MetricType::QueueQuotaExceeded,
-            b"queue.back-pressure" => MetricType::QueueBackPressure,
-            b"resource.not-found" => MetricType::ResourceNotFound,
-            b"resource.bad-parameters" => MetricType::ResourceBadParameters,
-            b"resource.error" => MetricType::ResourceError,
-            b"search-index.index-time" => MetricType::SearchIndexIndexTime,
-            b"search-index.pending-email" => MetricType::SearchIndexPendingEmail,
-            b"search-index.pending-calendar" => MetricType::SearchIndexPendingCalendar,
-            b"search-index.pending-contacts" => MetricType::SearchIndexPendingContacts,
-            b"search-index.pending-file" => MetricType::SearchIndexPendingFile,
-            b"search-index.pending-tracing" => MetricType::SearchIndexPendingTracing,
-            b"search-index.partition-retry" => MetricType::SearchIndexPartitionRetry,
-            b"search-index.batch-indexed" => MetricType::SearchIndexBatchIndexed,
-            b"search-index.document-truncated" => MetricType::SearchIndexDocumentTruncated,
-            b"security.authentication-ban" => MetricType::SecurityAuthenticationBan,
-            b"security.abuse-ban" => MetricType::SecurityAbuseBan,
-            b"security.scan-ban" => MetricType::SecurityScanBan,
-            b"security.loiter-ban" => MetricType::SecurityLoiterBan,
-            b"security.ip-blocked" => MetricType::SecurityIpBlocked,
-            b"security.unauthorized" => MetricType::SecurityUnauthorized,
-            b"server.memory" => MetricType::ServerMemory,
-            b"server.buffered-memory-smtp" => MetricType::ServerBufferedMemorySmtp,
-            b"server.buffered-memory-read" => MetricType::ServerBufferedMemoryRead,
-            b"server.thread-error" => MetricType::ServerThreadError,
-            b"sieve.request-time" => MetricType::SieveRequestTime,
-            b"sieve.active-connections" => MetricType::SieveActiveConnections,
-            b"sieve.action-accept" => MetricType::SieveActionAccept,
-            b"sieve.action-accept-replace" => MetricType::SieveActionAcceptReplace,
-            b"sieve.action-discard" => MetricType::SieveActionDiscard,
-            b"sieve.action-reject" => MetricType::SieveActionReject,
-            b"sieve.send-message" => MetricType::SieveSendMessage,
-            b"sieve.message-too-large" => MetricType::SieveMessageTooLarge,
-            b"sieve.runtime-error" => MetricType::SieveRuntimeError,
-            b"sieve.unexpected-error" => MetricType::SieveUnexpectedError,
-            b"sieve.not-supported" => MetricType::SieveNotSupported,
-            b"sieve.quota-exceeded" => MetricType::SieveQuotaExceeded,
-            b"smtp.request-time" => MetricType::SmtpRequestTime,
-            b"smtp.active-connections" => MetricType::SmtpActiveConnections,
-            b"smtp.connection-start" => MetricType::SmtpConnectionStart,
-            b"smtp.connection-end" => MetricType::SmtpConnectionEnd,
-            b"smtp.error" => MetricType::SmtpError,
-            b"smtp.concurrency-limit-exceeded" => MetricType::SmtpConcurrencyLimitExceeded,
-            b"smtp.transfer-limit-exceeded" => MetricType::SmtpTransferLimitExceeded,
-            b"smtp.rate-limit-exceeded" => MetricType::SmtpRateLimitExceeded,
-            b"smtp.time-limit-exceeded" => MetricType::SmtpTimeLimitExceeded,
-            b"smtp.message-parse-failed" => MetricType::SmtpMessageParseFailed,
-            b"smtp.message-too-large" => MetricType::SmtpMessageTooLarge,
-            b"smtp.loop-detected" => MetricType::SmtpLoopDetected,
-            b"smtp.multiple-from-domains" => MetricType::SmtpMultipleFromDomains,
-            b"smtp.dkim-pass" => MetricType::SmtpDkimPass,
-            b"smtp.dkim-fail" => MetricType::SmtpDkimFail,
-            b"smtp.dkim2-pass" => MetricType::SmtpDkim2Pass,
-            b"smtp.dkim2-fail" => MetricType::SmtpDkim2Fail,
-            b"smtp.dkim2-dsn-rejected" => MetricType::SmtpDkim2DsnRejected,
-            b"smtp.arc-pass" => MetricType::SmtpArcPass,
-            b"smtp.arc-fail" => MetricType::SmtpArcFail,
-            b"smtp.spf-ehlo-pass" => MetricType::SmtpSpfEhloPass,
-            b"smtp.spf-ehlo-fail" => MetricType::SmtpSpfEhloFail,
-            b"smtp.spf-from-pass" => MetricType::SmtpSpfFromPass,
-            b"smtp.spf-from-fail" => MetricType::SmtpSpfFromFail,
-            b"smtp.dmarc-pass" => MetricType::SmtpDmarcPass,
-            b"smtp.dmarc-fail" => MetricType::SmtpDmarcFail,
-            b"smtp.iprev-pass" => MetricType::SmtpIprevPass,
-            b"smtp.iprev-fail" => MetricType::SmtpIprevFail,
-            b"smtp.too-many-messages" => MetricType::SmtpTooManyMessages,
-            b"smtp.invalid-ehlo" => MetricType::SmtpInvalidEhlo,
-            b"smtp.did-not-say-ehlo" => MetricType::SmtpDidNotSayEhlo,
-            b"smtp.mail-from-unauthenticated" => MetricType::SmtpMailFromUnauthenticated,
-            b"smtp.mail-from-unauthorized" => MetricType::SmtpMailFromUnauthorized,
-            b"smtp.mail-from-missing" => MetricType::SmtpMailFromMissing,
-            b"smtp.multiple-mail-from" => MetricType::SmtpMultipleMailFrom,
-            b"smtp.mailbox-does-not-exist" => MetricType::SmtpMailboxDoesNotExist,
-            b"smtp.relay-not-allowed" => MetricType::SmtpRelayNotAllowed,
-            b"smtp.rcpt-to-duplicate" => MetricType::SmtpRcptToDuplicate,
-            b"smtp.rcpt-to-missing" => MetricType::SmtpRcptToMissing,
-            b"smtp.too-many-recipients" => MetricType::SmtpTooManyRecipients,
-            b"smtp.too-many-invalid-rcpt" => MetricType::SmtpTooManyInvalidRcpt,
-            b"smtp.auth-mechanism-not-supported" => MetricType::SmtpAuthMechanismNotSupported,
-            b"smtp.auth-exchange-too-long" => MetricType::SmtpAuthExchangeTooLong,
-            b"smtp.command-not-implemented" => MetricType::SmtpCommandNotImplemented,
-            b"smtp.invalid-command" => MetricType::SmtpInvalidCommand,
-            b"smtp.syntax-error" => MetricType::SmtpSyntaxError,
-            b"smtp.request-too-large" => MetricType::SmtpRequestTooLarge,
-            b"spam.pyzor-error" => MetricType::SpamPyzorError,
-            b"spam.dnsbl-error" => MetricType::SpamDnsblError,
-            b"spam.train-completed" => MetricType::SpamTrainCompleted,
-            b"spam.train-sample-added" => MetricType::SpamTrainSampleAdded,
-            b"spam.classify" => MetricType::SpamClassify,
-            b"spam.model-not-ready" => MetricType::SpamModelNotReady,
-            b"spf.pass" => MetricType::SpfPass,
-            b"spf.fail" => MetricType::SpfFail,
-            b"spf.soft-fail" => MetricType::SpfSoftFail,
-            b"spf.neutral" => MetricType::SpfNeutral,
-            b"spf.temp-error" => MetricType::SpfTempError,
-            b"spf.perm-error" => MetricType::SpfPermError,
-            b"spf.none" => MetricType::SpfNone,
-            b"store.data-read-time" => MetricType::StoreDataReadTime,
-            b"store.data-write-time" => MetricType::StoreDataWriteTime,
-            b"store.blob-read-time" => MetricType::StoreBlobReadTime,
-            b"store.blob-write-time" => MetricType::StoreBlobWriteTime,
-            b"store.assert-value-failed" => MetricType::StoreAssertValueFailed,
-            b"store.foundationdb-error" => MetricType::StoreFoundationdbError,
-            b"store.mysql-error" => MetricType::StoreMysqlError,
-            b"store.postgresql-error" => MetricType::StorePostgresqlError,
-            b"store.rocksdb-error" => MetricType::StoreRocksdbError,
-            b"store.sqlite-error" => MetricType::StoreSqliteError,
-            b"store.ldap-error" => MetricType::StoreLdapError,
-            b"store.elasticsearch-error" => MetricType::StoreElasticsearchError,
-            b"store.redis-error" => MetricType::StoreRedisError,
-            b"store.s3-error" => MetricType::StoreS3Error,
-            b"store.azure-error" => MetricType::StoreAzureError,
-            b"store.filesystem-error" => MetricType::StoreFilesystemError,
-            b"store.pool-error" => MetricType::StorePoolError,
-            b"store.data-corruption" => MetricType::StoreDataCorruption,
-            b"store.decompress-error" => MetricType::StoreDecompressError,
-            b"store.decrypt-error" => MetricType::StoreDecryptError,
-            b"store.deserialize-error" => MetricType::StoreDeserializeError,
-            b"store.not-found" => MetricType::StoreNotFound,
-            b"store.not-configured" => MetricType::StoreNotConfigured,
-            b"store.not-supported" => MetricType::StoreNotSupported,
-            b"store.unexpected-error" => MetricType::StoreUnexpectedError,
-            b"store.crypto-error" => MetricType::StoreCryptoError,
-            b"store.http-store-error" => MetricType::StoreHttpStoreError,
-            b"store.blob-missing-marker" => MetricType::StoreBlobMissingMarker,
-            b"store.data-write" => MetricType::StoreDataWrite,
-            b"store.data-iterate" => MetricType::StoreDataIterate,
-            b"store.blob-read" => MetricType::StoreBlobRead,
-            b"store.blob-write" => MetricType::StoreBlobWrite,
-            b"store.blob-delete" => MetricType::StoreBlobDelete,
-            b"task-manager.pending" => MetricType::TaskManagerPending,
-            b"task-manager.due" => MetricType::TaskManagerDue,
-            b"task-manager.task-failed" => MetricType::TaskManagerTaskFailed,
-            b"task-manager.task-retry" => MetricType::TaskManagerTaskRetry,
-            b"task-manager.task-stalled" => MetricType::TaskManagerTaskStalled,
-            b"task-manager.task-expired" => MetricType::TaskManagerTaskExpired,
-            b"task-manager.blob-not-found" => MetricType::TaskManagerBlobNotFound,
-            b"task-manager.metadata-not-found" => MetricType::TaskManagerMetadataNotFound,
-            b"telemetry.alert-event" => MetricType::TelemetryAlertEvent,
-            b"telemetry.alert-message" => MetricType::TelemetryAlertMessage,
-            b"telemetry.log-error" => MetricType::TelemetryLogError,
-            b"telemetry.webhook-error" => MetricType::TelemetryWebhookError,
-            b"telemetry.otel-exporter-error" => MetricType::TelemetryOtelExporterError,
-            b"telemetry.otel-metrics-exporter-error" => MetricType::TelemetryOtelMetricsExporterError,
-            b"telemetry.prometheus-exporter-error" => MetricType::TelemetryPrometheusExporterError,
-            b"telemetry.journal-error" => MetricType::TelemetryJournalError,
-            b"telemetry.events-dropped" => MetricType::TelemetryEventsDropped,
-            b"tls.handshake-error" => MetricType::TlsHandshakeError,
-            b"user.count" => MetricType::UserCount,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     pub fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -8229,26 +6643,6 @@ impl MetricType {
             MetricType::AcmeTlsAlpnError => "acme.tls-alpn-error",
             MetricType::AcmeTokenNotFound => "acme.token-not-found",
             MetricType::AcmeError => "acme.error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "ai.request-time",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "ai.input-tokens",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "ai.output-tokens",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError => "ai.api-error",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequest => "ai.request",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamVerdict => "ai.spam-verdict",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamSkipped => "ai.spam-skipped",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiBreakerOpen => "ai.breaker-open",
-            // SPDX-SnippetEnd
             MetricType::ArcChainInvalid => "arc.chain-invalid",
             MetricType::ArcSignatureInvalid => "arc.signature-invalid",
             MetricType::ArcHashMismatch => "arc.hash-mismatch",
@@ -8416,12 +6810,6 @@ impl MetricType {
             MetricType::LimitConcurrentConnection => "limit.concurrent-connection",
             MetricType::LimitQuota => "limit.quota",
             MetricType::LimitBlobQuota => "limit.blob-quota",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::LimitTenantQuota => "limit.tenant-quota",
-            // SPDX-SnippetEnd
             MetricType::LimitTooManyRequests => "limit.too-many-requests",
             MetricType::LimitMemoryBudget => "limit.memory-budget",
             MetricType::MailAuthParseError => "mail-auth.parse-error",
@@ -8509,12 +6897,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "search-index.pending-calendar",
             MetricType::SearchIndexPendingContacts => "search-index.pending-contacts",
             MetricType::SearchIndexPendingFile => "search-index.pending-file",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "search-index.pending-tracing",
-            // SPDX-SnippetEnd
             MetricType::SearchIndexPartitionRetry => "search-index.partition-retry",
             MetricType::SearchIndexBatchIndexed => "search-index.batch-indexed",
             MetricType::SearchIndexDocumentTruncated => "search-index.document-truncated",
@@ -8641,14 +7023,6 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => "task-manager.task-expired",
             MetricType::TaskManagerBlobNotFound => "task-manager.blob-not-found",
             MetricType::TaskManagerMetadataNotFound => "task-manager.metadata-not-found",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertEvent => "telemetry.alert-event",
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertMessage => "telemetry.alert-message",
-            // SPDX-SnippetEnd
             MetricType::TelemetryLogError => "telemetry.log-error",
             MetricType::TelemetryWebhookError => "telemetry.webhook-error",
             MetricType::TelemetryOtelExporterError => "telemetry.otel-exporter-error",
@@ -8673,26 +7047,6 @@ impl MetricType {
             MetricType::AcmeTlsAlpnError => 32,
             MetricType::AcmeTokenNotFound => 33,
             MetricType::AcmeError => 34,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => 333,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => 334,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => 335,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError => 332,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequest => 328,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamVerdict => 329,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamSkipped => 330,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiBreakerOpen => 331,
-            // SPDX-SnippetEnd
             MetricType::ArcChainInvalid => 379,
             MetricType::ArcSignatureInvalid => 380,
             MetricType::ArcHashMismatch => 381,
@@ -8856,12 +7210,6 @@ impl MetricType {
             MetricType::LimitConcurrentConnection => 140,
             MetricType::LimitQuota => 141,
             MetricType::LimitBlobQuota => 142,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::LimitTenantQuota => 143,
-            // SPDX-SnippetEnd
             MetricType::LimitTooManyRequests => 144,
             MetricType::LimitMemoryBudget => 338,
             MetricType::MailAuthParseError => 145,
@@ -8943,12 +7291,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => 355,
             MetricType::SearchIndexPendingContacts => 356,
             MetricType::SearchIndexPendingFile => 357,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => 358,
-            // SPDX-SnippetEnd
             MetricType::SearchIndexPartitionRetry => 360,
             MetricType::SearchIndexBatchIndexed => 163,
             MetricType::SearchIndexDocumentTruncated => 359,
@@ -9075,14 +7417,6 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => 384,
             MetricType::TaskManagerBlobNotFound => 312,
             MetricType::TaskManagerMetadataNotFound => 313,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertEvent => 322,
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertMessage => 196,
-            // SPDX-SnippetEnd
             MetricType::TelemetryLogError => 314,
             MetricType::TelemetryWebhookError => 315,
             MetricType::TelemetryOtelExporterError => 316,
@@ -9105,26 +7439,6 @@ impl MetricType {
             32 => Some(MetricType::AcmeTlsAlpnError),
             33 => Some(MetricType::AcmeTokenNotFound),
             34 => Some(MetricType::AcmeError),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            333 => Some(MetricType::AiRequestTime),
-            #[cfg(feature = "enterprise")]
-            334 => Some(MetricType::AiInputTokens),
-            #[cfg(feature = "enterprise")]
-            335 => Some(MetricType::AiOutputTokens),
-            #[cfg(feature = "enterprise")]
-            332 => Some(MetricType::AiApiError),
-            #[cfg(feature = "enterprise")]
-            328 => Some(MetricType::AiRequest),
-            #[cfg(feature = "enterprise")]
-            329 => Some(MetricType::AiSpamVerdict),
-            #[cfg(feature = "enterprise")]
-            330 => Some(MetricType::AiSpamSkipped),
-            #[cfg(feature = "enterprise")]
-            331 => Some(MetricType::AiBreakerOpen),
-            // SPDX-SnippetEnd
             379 => Some(MetricType::ArcChainInvalid),
             380 => Some(MetricType::ArcSignatureInvalid),
             381 => Some(MetricType::ArcHashMismatch),
@@ -9288,12 +7602,6 @@ impl MetricType {
             140 => Some(MetricType::LimitConcurrentConnection),
             141 => Some(MetricType::LimitQuota),
             142 => Some(MetricType::LimitBlobQuota),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            143 => Some(MetricType::LimitTenantQuota),
-            // SPDX-SnippetEnd
             144 => Some(MetricType::LimitTooManyRequests),
             338 => Some(MetricType::LimitMemoryBudget),
             145 => Some(MetricType::MailAuthParseError),
@@ -9375,12 +7683,6 @@ impl MetricType {
             355 => Some(MetricType::SearchIndexPendingCalendar),
             356 => Some(MetricType::SearchIndexPendingContacts),
             357 => Some(MetricType::SearchIndexPendingFile),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            358 => Some(MetricType::SearchIndexPendingTracing),
-            // SPDX-SnippetEnd
             360 => Some(MetricType::SearchIndexPartitionRetry),
             163 => Some(MetricType::SearchIndexBatchIndexed),
             359 => Some(MetricType::SearchIndexDocumentTruncated),
@@ -9507,14 +7809,6 @@ impl MetricType {
             384 => Some(MetricType::TaskManagerTaskExpired),
             312 => Some(MetricType::TaskManagerBlobNotFound),
             313 => Some(MetricType::TaskManagerMetadataNotFound),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            322 => Some(MetricType::TelemetryAlertEvent),
-            #[cfg(feature = "enterprise")]
-            196 => Some(MetricType::TelemetryAlertMessage),
-            // SPDX-SnippetEnd
             314 => Some(MetricType::TelemetryLogError),
             315 => Some(MetricType::TelemetryWebhookError),
             316 => Some(MetricType::TelemetryOtelExporterError),
@@ -9538,20 +7832,6 @@ impl MetricType {
             MetricType::AcmeTlsAlpnError => 24,
             MetricType::AcmeTokenNotFound => 26,
             MetricType::AcmeError => 15,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError => 540,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequest => 621,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamVerdict => 622,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamSkipped => 623,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiBreakerOpen => 624,
-            // SPDX-SnippetEnd
             MetricType::ArcChainInvalid => 647,
             MetricType::ArcSignatureInvalid => 648,
             MetricType::ArcHashMismatch => 649,
@@ -9701,12 +7981,6 @@ impl MetricType {
             MetricType::LimitConcurrentConnection => 223,
             MetricType::LimitQuota => 226,
             MetricType::LimitBlobQuota => 221,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::LimitTenantQuota => 536,
-            // SPDX-SnippetEnd
             MetricType::LimitTooManyRequests => 229,
             MetricType::LimitMemoryBudget => 627,
             MetricType::MailAuthParseError => 238,
@@ -9889,14 +8163,6 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => 652,
             MetricType::TaskManagerBlobNotFound => 125,
             MetricType::TaskManagerMetadataNotFound => 129,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertEvent => 531,
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertMessage => 349,
-            // SPDX-SnippetEnd
             MetricType::TelemetryLogError => 518,
             MetricType::TelemetryWebhookError => 522,
             MetricType::TelemetryOtelExporterError => 519,
@@ -9919,26 +8185,6 @@ impl MetricType {
             MetricType::AcmeTlsAlpnError => "ACME TLS ALPN error",
             MetricType::AcmeTokenNotFound => "ACME token not found",
             MetricType::AcmeError => "ACME error",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "AI request duration",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "AI input tokens per request",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "AI output tokens per request",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError => "AI API error",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequest => "AI request completed",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamVerdict => "AI spam verdict",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamSkipped => "AI spam classifier skipped",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiBreakerOpen => "AI model circuit breaker open",
-            // SPDX-SnippetEnd
             MetricType::ArcChainInvalid => "ARC chain invalid",
             MetricType::ArcSignatureInvalid => "ARC signature invalid",
             MetricType::ArcHashMismatch => "ARC body hash mismatch",
@@ -10112,12 +8358,6 @@ impl MetricType {
             MetricType::LimitConcurrentConnection => "Concurrent connection limit reached",
             MetricType::LimitQuota => "Quota limit reached",
             MetricType::LimitBlobQuota => "Blob quota limit reached",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::LimitTenantQuota => "Tenant quota limit reached",
-            // SPDX-SnippetEnd
             MetricType::LimitTooManyRequests => "Too many requests",
             MetricType::LimitMemoryBudget => "Memory budget exceeded",
             MetricType::MailAuthParseError => "Mail authentication parse error",
@@ -10207,12 +8447,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "Calendar events waiting to be indexed",
             MetricType::SearchIndexPendingContacts => "Contacts waiting to be indexed",
             MetricType::SearchIndexPendingFile => "Files waiting to be indexed",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "Traces waiting to be indexed",
-            // SPDX-SnippetEnd
             MetricType::SearchIndexPartitionRetry => "Index partition will be retried",
             MetricType::SearchIndexBatchIndexed => "Search index batch written",
             MetricType::SearchIndexDocumentTruncated => "Search document truncated",
@@ -10343,14 +8577,6 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired => "Task expired",
             MetricType::TaskManagerBlobNotFound => "Blob not found for task",
             MetricType::TaskManagerMetadataNotFound => "Metadata not found for task",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertEvent => "Alert event triggered",
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertMessage => "Alert message sent",
-            // SPDX-SnippetEnd
             MetricType::TelemetryLogError => "Log collector error",
             MetricType::TelemetryWebhookError => "Webhook collector error",
             MetricType::TelemetryOtelExporterError => "OpenTelemetry exporter error",
@@ -10727,29 +8953,10 @@ impl MetricType {
             | MetricType::TelemetryJournalError
             | MetricType::TelemetryEventsDropped
             | MetricType::TlsHandshakeError => "count",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError
-            | MetricType::AiRequest
-            | MetricType::AiSpamVerdict
-            | MetricType::AiSpamSkipped
-            | MetricType::AiBreakerOpen
-            | MetricType::LimitTenantQuota
-            | MetricType::TelemetryAlertEvent
-            | MetricType::TelemetryAlertMessage => "count",
-            // SPDX-SnippetEnd
             MetricType::SearchIndexPendingEmail
             | MetricType::SearchIndexPendingCalendar
             | MetricType::SearchIndexPendingContacts
             | MetricType::SearchIndexPendingFile => "documents",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "documents",
-            // SPDX-SnippetEnd
             MetricType::DomainCount => "domains",
             MetricType::QueueCount => "messages",
             MetricType::DeliveryTotalTime
@@ -10767,36 +8974,14 @@ impl MetricType {
             | MetricType::StoreDataWriteTime
             | MetricType::StoreBlobReadTime
             | MetricType::StoreBlobWriteTime => "milliseconds",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "milliseconds",
-            // SPDX-SnippetEnd
             MetricType::CacheSwapPending => "snapshots",
             MetricType::TaskManagerPending | MetricType::TaskManagerDue => "tasks",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens | MetricType::AiOutputTokens => "tokens",
-            // SPDX-SnippetEnd
             MetricType::UserCount => "users",
         }
     }
 
     pub fn otel_name(&self) -> &'static str {
         match self {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "stalwart.ai.request_time",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "stalwart.ai.input_tokens",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "stalwart.ai.output_tokens",
-            // SPDX-SnippetEnd
             MetricType::CacheMessagesSize => "stalwart.cache.messages_size",
             MetricType::CacheMessagesLargeSize => "stalwart.cache.messages_large_size",
             MetricType::CacheSize => "stalwart.cache.size",
@@ -10823,12 +9008,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "stalwart.search_index.pending_calendar",
             MetricType::SearchIndexPendingContacts => "stalwart.search_index.pending_contacts",
             MetricType::SearchIndexPendingFile => "stalwart.search_index.pending_file",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "stalwart.search_index.pending_tracing",
-            // SPDX-SnippetEnd
             MetricType::ServerMemory => "stalwart.server.memory",
             MetricType::ServerBufferedMemorySmtp => "stalwart.server.buffered_memory_smtp",
             MetricType::ServerBufferedMemoryRead => "stalwart.server.buffered_memory_read",
@@ -10849,16 +9028,6 @@ impl MetricType {
 
     pub fn otel_unit(&self) -> &'static str {
         match self {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "s",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "{token}",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "{token}",
-            // SPDX-SnippetEnd
             MetricType::CacheMessagesSize => "By",
             MetricType::CacheMessagesLargeSize => "By",
             MetricType::CacheSize => "By",
@@ -10885,12 +9054,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "{document}",
             MetricType::SearchIndexPendingContacts => "{document}",
             MetricType::SearchIndexPendingFile => "{document}",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "{document}",
-            // SPDX-SnippetEnd
             MetricType::ServerMemory => "By",
             MetricType::ServerBufferedMemorySmtp => "By",
             MetricType::ServerBufferedMemoryRead => "By",
@@ -10911,16 +9074,6 @@ impl MetricType {
 
     pub fn prom_name(&self) -> &'static str {
         match self {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "stalwart_ai_request_time_seconds",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "stalwart_ai_input_tokens",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "stalwart_ai_output_tokens",
-            // SPDX-SnippetEnd
             MetricType::CacheMessagesSize => "stalwart_cache_messages_size_bytes",
             MetricType::CacheMessagesLargeSize => "stalwart_cache_messages_large_size_bytes",
             MetricType::CacheSize => "stalwart_cache_size_bytes",
@@ -10947,12 +9100,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "stalwart_search_index_pending_calendar",
             MetricType::SearchIndexPendingContacts => "stalwart_search_index_pending_contacts",
             MetricType::SearchIndexPendingFile => "stalwart_search_index_pending_file",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "stalwart_search_index_pending_tracing",
-            // SPDX-SnippetEnd
             MetricType::ServerMemory => "stalwart_server_memory_bytes",
             MetricType::ServerBufferedMemorySmtp => "stalwart_server_buffered_memory_smtp_bytes",
             MetricType::ServerBufferedMemoryRead => "stalwart_server_buffered_memory_read_bytes",
@@ -10973,16 +9120,6 @@ impl MetricType {
 
     pub fn prom_unit(&self) -> &'static str {
         match self {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime => "seconds",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens => "",
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens => "",
-            // SPDX-SnippetEnd
             MetricType::CacheMessagesSize => "bytes",
             MetricType::CacheMessagesLargeSize => "bytes",
             MetricType::CacheSize => "bytes",
@@ -11009,12 +9146,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar => "",
             MetricType::SearchIndexPendingContacts => "",
             MetricType::SearchIndexPendingFile => "",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing => "",
-            // SPDX-SnippetEnd
             MetricType::ServerMemory => "bytes",
             MetricType::ServerBufferedMemorySmtp => "bytes",
             MetricType::ServerBufferedMemoryRead => "bytes",
@@ -11043,26 +9174,6 @@ impl MetricType {
             MetricType::AcmeTlsAlpnError,
             MetricType::AcmeTokenNotFound,
             MetricType::AcmeError,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequestTime,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiInputTokens,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiOutputTokens,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiApiError,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiRequest,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamVerdict,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiSpamSkipped,
-            #[cfg(feature = "enterprise")]
-            MetricType::AiBreakerOpen,
-            // SPDX-SnippetEnd
             MetricType::ArcChainInvalid,
             MetricType::ArcSignatureInvalid,
             MetricType::ArcHashMismatch,
@@ -11226,12 +9337,6 @@ impl MetricType {
             MetricType::LimitConcurrentConnection,
             MetricType::LimitQuota,
             MetricType::LimitBlobQuota,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::LimitTenantQuota,
-            // SPDX-SnippetEnd
             MetricType::LimitTooManyRequests,
             MetricType::LimitMemoryBudget,
             MetricType::MailAuthParseError,
@@ -11313,12 +9418,6 @@ impl MetricType {
             MetricType::SearchIndexPendingCalendar,
             MetricType::SearchIndexPendingContacts,
             MetricType::SearchIndexPendingFile,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::SearchIndexPendingTracing,
-            // SPDX-SnippetEnd
             MetricType::SearchIndexPartitionRetry,
             MetricType::SearchIndexBatchIndexed,
             MetricType::SearchIndexDocumentTruncated,
@@ -11445,14 +9544,6 @@ impl MetricType {
             MetricType::TaskManagerTaskExpired,
             MetricType::TaskManagerBlobNotFound,
             MetricType::TaskManagerMetadataNotFound,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertEvent,
-            #[cfg(feature = "enterprise")]
-            MetricType::TelemetryAlertMessage,
-            // SPDX-SnippetEnd
             MetricType::TelemetryLogError,
             MetricType::TelemetryWebhookError,
             MetricType::TelemetryOtelExporterError,
@@ -11467,116 +9558,6 @@ impl MetricType {
 }
 
 impl Key {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            Key,
-            b"accountName" => Key::AccountName,
-            b"accountId" => Key::AccountId,
-            b"blobId" => Key::BlobId,
-            b"causedBy" => Key::CausedBy,
-            b"changeId" => Key::ChangeId,
-            b"code" => Key::Code,
-            b"collection" => Key::Collection,
-            b"contents" => Key::Contents,
-            b"details" => Key::Details,
-            b"dkimFail" => Key::DkimFail,
-            b"dkimNone" => Key::DkimNone,
-            b"dkimPass" => Key::DkimPass,
-            b"dmarcNone" => Key::DmarcNone,
-            b"dmarcPass" => Key::DmarcPass,
-            b"dmarcQuarantine" => Key::DmarcQuarantine,
-            b"dmarcReject" => Key::DmarcReject,
-            b"documentId" => Key::DocumentId,
-            b"domain" => Key::Domain,
-            b"due" => Key::Due,
-            b"elapsed" => Key::Elapsed,
-            b"expires" => Key::Expires,
-            b"from" => Key::From,
-            b"hostname" => Key::Hostname,
-            b"id" => Key::Id,
-            b"key" => Key::Key,
-            b"limit" => Key::Limit,
-            b"listenerId" => Key::ListenerId,
-            b"localIp" => Key::LocalIp,
-            b"localPort" => Key::LocalPort,
-            b"mailboxName" => Key::MailboxName,
-            b"mailboxId" => Key::MailboxId,
-            b"messageId" => Key::MessageId,
-            b"nextDsn" => Key::NextDsn,
-            b"nextRetry" => Key::NextRetry,
-            b"path" => Key::Path,
-            b"policy" => Key::Policy,
-            b"queueId" => Key::QueueId,
-            b"rangeFrom" => Key::RangeFrom,
-            b"rangeTo" => Key::RangeTo,
-            b"reason" => Key::Reason,
-            b"remoteIp" => Key::RemoteIp,
-            b"remotePort" => Key::RemotePort,
-            b"reportId" => Key::ReportId,
-            b"result" => Key::Result,
-            b"size" => Key::Size,
-            b"source" => Key::Source,
-            b"spanId" => Key::SpanId,
-            b"spfFail" => Key::SpfFail,
-            b"spfNone" => Key::SpfNone,
-            b"spfPass" => Key::SpfPass,
-            b"strict" => Key::Strict,
-            b"tls" => Key::Tls,
-            b"to" => Key::To,
-            b"total" => Key::Total,
-            b"totalFailures" => Key::TotalFailures,
-            b"totalSuccesses" => Key::TotalSuccesses,
-            b"type" => Key::Type,
-            b"uid" => Key::Uid,
-            b"uidNext" => Key::UidNext,
-            b"uidValidity" => Key::UidValidity,
-            b"url" => Key::Url,
-            b"validFrom" => Key::ValidFrom,
-            b"validTo" => Key::ValidTo,
-            b"value" => Key::Value,
-            b"version" => Key::Version,
-            b"queueName" => Key::QueueName,
-            b"name" => Key::Name,
-            b"objectType" => Key::ObjectType,
-            b"property" => Key::Property,
-            b"nodeId" => Key::NodeId,
-            b"remoteNodeId" => Key::RemoteNodeId,
-            b"taskId" => Key::TaskId,
-            b"partition" => Key::Partition,
-            b"index" => Key::Index,
-            b"attempt" => Key::Attempt,
-            b"used" => Key::Used,
-            b"period" => Key::Period,
-            b"retryAfter" => Key::RetryAfter,
-            b"command" => Key::Command,
-            b"tag" => Key::Tag,
-            b"address" => Key::Address,
-            b"ip" => Key::Ip,
-            b"headers" => Key::Headers,
-            b"query" => Key::Query,
-            b"cipher" => Key::Cipher,
-            b"resourceUid" => Key::ResourceUid,
-            b"script" => Key::Script,
-            b"model" => Key::Model,
-            b"inputTokens" => Key::InputTokens,
-            b"outputTokens" => Key::OutputTokens,
-            b"cachedTokens" => Key::CachedTokens,
-            b"finishReason" => Key::FinishReason,
-            b"category" => Key::Category,
-            b"probability" => Key::Probability,
-            b"confidence" => Key::Confidence,
-            b"tier" => Key::Tier,
-            b"fingerprint" => Key::Fingerprint,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     pub fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -11763,28 +9744,6 @@ impl Key {
             Key::Cipher => "cipher",
             Key::ResourceUid => "resourceUid",
             Key::Script => "script",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Key::Model => "model",
-            #[cfg(feature = "enterprise")]
-            Key::InputTokens => "inputTokens",
-            #[cfg(feature = "enterprise")]
-            Key::OutputTokens => "outputTokens",
-            #[cfg(feature = "enterprise")]
-            Key::CachedTokens => "cachedTokens",
-            #[cfg(feature = "enterprise")]
-            Key::FinishReason => "finishReason",
-            #[cfg(feature = "enterprise")]
-            Key::Category => "category",
-            #[cfg(feature = "enterprise")]
-            Key::Probability => "probability",
-            #[cfg(feature = "enterprise")]
-            Key::Confidence => "confidence",
-            #[cfg(feature = "enterprise")]
-            Key::Tier => "tier",
-            // SPDX-SnippetEnd
             Key::Fingerprint => "fingerprint",
         }
     }
@@ -11882,28 +9841,6 @@ impl Key {
             84 => Some(Key::Cipher),
             85 => Some(Key::ResourceUid),
             86 => Some(Key::Script),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            87 => Some(Key::Model),
-            #[cfg(feature = "enterprise")]
-            88 => Some(Key::InputTokens),
-            #[cfg(feature = "enterprise")]
-            89 => Some(Key::OutputTokens),
-            #[cfg(feature = "enterprise")]
-            90 => Some(Key::CachedTokens),
-            #[cfg(feature = "enterprise")]
-            91 => Some(Key::FinishReason),
-            #[cfg(feature = "enterprise")]
-            92 => Some(Key::Category),
-            #[cfg(feature = "enterprise")]
-            93 => Some(Key::Probability),
-            #[cfg(feature = "enterprise")]
-            94 => Some(Key::Confidence),
-            #[cfg(feature = "enterprise")]
-            95 => Some(Key::Tier),
-            // SPDX-SnippetEnd
             96 => Some(Key::Fingerprint),
             _ => None,
         }

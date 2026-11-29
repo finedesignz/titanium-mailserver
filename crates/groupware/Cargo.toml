@@ -30,7 +30,6 @@ serde_json = "1.0"
 icu_datetime = { version = "~2.4", features = ["unstable_jiff_0_2"] }
 
 [features]
-enterprise = ["utils/enterprise", "store/enterprise", "common/enterprise", "trc/enterprise", "registry/enterprise"]
 
 [dev-dependencies]
 
