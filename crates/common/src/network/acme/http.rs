@@ -31,12 +31,6 @@ pub(crate) fn acme_client(provider: &AcmeProvider) -> OutboundClient {
     #[cfg(not(any(feature = "dev_mode", stalwart_tests)))]
     let allow_invalid_certs = false;
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    let policy = OutboundPolicy::for_tenant(provider.member_tenant_id);
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     let policy = OutboundPolicy::Trusted;
 

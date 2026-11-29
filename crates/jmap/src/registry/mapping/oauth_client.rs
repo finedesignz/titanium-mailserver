@@ -15,12 +15,6 @@ use registry::schema::{enums::Permission, prelude::Property, structs::OAuthClien
 use trc::AddContext;
 
 pub fn is_superuser(access_token: &AccessToken) -> bool {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    let is_tenant_member = access_token.tenant_id().is_some();
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     let is_tenant_member = false;
     !is_tenant_member && access_token.has_permission(Permission::Impersonate)

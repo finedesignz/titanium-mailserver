@@ -56,12 +56,6 @@ impl PrincipalQuery for Server {
         }
 
         let query = RegistryQuery::new(ObjectType::Account);
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let query = query.with_tenant(access_token.tenant_id());
-        // SPDX-SnippetEnd
         let principal_ids = if request.filter.is_empty()
             || request.filter.iter().any(|cond| {
                 matches!(
@@ -121,12 +115,6 @@ impl PrincipalQuery for Server {
                             RoaringBitmap::new()
                         };
                         let query = RegistryQuery::new(ObjectType::Account);
-                        // SPDX-SnippetBegin
-                        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                        // SPDX-License-Identifier: LicenseRef-SEL
-                        #[cfg(feature = "enterprise")]
-                        let query = query.with_tenant(access_token.tenant_id());
-                        // SPDX-SnippetEnd
                         ids |= self
                             .registry()
                             .query::<RoaringBitmap>(query.text(Property::Text, text))
@@ -151,12 +139,6 @@ impl PrincipalQuery for Server {
                         };
 
                         let query = RegistryQuery::new(ObjectType::Account);
-                        // SPDX-SnippetBegin
-                        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                        // SPDX-License-Identifier: LicenseRef-SEL
-                        #[cfg(feature = "enterprise")]
-                        let query = query.with_tenant(access_token.tenant_id());
-                        // SPDX-SnippetEnd
                         filters.push(SearchFilter::is_in_set(
                             self.registry()
                                 .query::<RoaringBitmap>(query.equal(property, value))

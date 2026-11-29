@@ -18,12 +18,6 @@ use common::{
     auth::AccountCache,
     storage::{index::ObjectIndexBuilder, metadata::PrivateMetadataCommit},
 };
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use common::storage::quota::DiskQuotaBudget;
-// SPDX-SnippetEnd
 use mail_parser::HeaderForm;
 use registry::{
     schema::{
@@ -64,11 +58,6 @@ pub trait EmailCopy: Sync + Send {
         &self,
         source: CopySource,
         to_account: &AccountCache,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")] tenant_budget: &mut DiskQuotaBudget,
-        // SPDX-SnippetEnd
         mailboxes: Vec<u32>,
         keywords: Vec<Keyword>,
         received_at: u64,
@@ -83,11 +72,6 @@ impl EmailCopy for Server {
         &self,
         source: CopySource,
         to_account: &AccountCache,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")] tenant_budget: &mut DiskQuotaBudget,
-        // SPDX-SnippetEnd
         mailboxes: Vec<u32>,
         keywords: Vec<Keyword>,
         received_at: u64,
@@ -106,16 +90,6 @@ impl EmailCopy for Server {
         }
 
         let size = u32::try_from(metadata.size()).unwrap_or(u32::MAX);
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let quota_size = u64::from(size)
-            + containers
-                .as_deref()
-                .and_then(|containers| containers.shared.as_ref())
-                .map_or(0, |container| container.len() as u64);
-        // SPDX-SnippetEnd
 
         // Obtain threadId
         let headers = row.raw_headers().caused_by(trc::location!())?;
@@ -154,21 +128,6 @@ impl EmailCopy for Server {
             return Ok(Err(CopyMessageError::AlreadyExists(existing)));
         }
 
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        // Check quota
-        #[cfg(feature = "enterprise")]
-        if let Err(event) = tenant_budget.try_reserve(quota_size) {
-            trc::error!(
-                event
-                    .into_err()
-                    .account_id(to_account_id)
-                    .span_id(session_id)
-            );
-            return Ok(Err(CopyMessageError::OverQuota));
-        }
-        // SPDX-SnippetEnd
 
         // Assign id
         let mut email = IngestedEmail {
@@ -202,12 +161,6 @@ impl EmailCopy for Server {
             .collect();
 
         // Determine thread id
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let tenant_id = to_account.tenant_id();
-        // SPDX-SnippetEnd
         let thread_slot = if thread_result.thread_id.is_none() {
             batch
                 .with_collection(Collection::Thread)
@@ -245,12 +198,6 @@ impl EmailCopy for Server {
         };
 
         let index_builder = ObjectIndexBuilder::<(), _>::new();
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let index_builder = index_builder.with_tenant_id(tenant_id);
-        // SPDX-SnippetEnd
         batch
             .with_collection(Collection::Email)
             .create_document(document_slot)
@@ -271,12 +218,6 @@ impl EmailCopy for Server {
                 .build(
                     &mut batch,
                     to_account_id,
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    tenant_id,
-                    // SPDX-SnippetEnd
                     PendingId::Slot(document_slot),
                     &mut private_commit,
                 )
@@ -305,12 +246,6 @@ impl EmailCopy for Server {
         let assigned_ids = match self.store().write_batch(&mut batch).await {
             Ok(assigned_ids) => assigned_ids,
             Err(err) if err.matches(trc::EventType::Limit(trc::LimitEvent::Quota)) => {
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                tenant_budget.release(quota_size);
-                // SPDX-SnippetEnd
                 trc::error!(err.account_id(to_account_id).span_id(session_id));
                 return Ok(Err(CopyMessageError::OverQuota));
             }

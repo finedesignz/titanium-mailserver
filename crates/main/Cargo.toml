@@ -6,7 +6,7 @@ repository = "https://github.com/stalwartlabs/stalwart"
 homepage = "https://stalw.art"
 keywords = ["imap", "jmap", "smtp", "email", "mail", "webdav", "server"]
 categories = ["email"]
-license = "AGPL-3.0-only OR LicenseRef-SEL"
+license = "AGPL-3.0-only"
 version = "1.2.0"
 edition = "2024"
 
@@ -29,7 +29,6 @@ common = { path = "../common" }
 email = { path = "../email" }
 directory = { path = "../directory" }
 http = { path = "../http" }
-scim = { path = "../scim" }
 dav = { path = "../dav" }
 groupware = { path = "../groupware" }
 services = { path = "../services" }
@@ -50,9 +49,7 @@ tikv-jemallocator = "0.7"
 tikv-jemallocator = { version = "0.7", features = ["unprefixed_malloc_on_supported_platforms"] }
 
 [features]
-#default = ["sqlite", "postgres", "mysql", "rocks", "s3", "redis", "azure", "nats", "enterprise", "zenoh", "kafka"]
-#default = ["sqlite", "postgres", "mysql", "rocks", "s3", "redis", "azure", "nats", "enterprise"]
-default = ["rocks", "enterprise", "keep", "exchange"]
+default = ["rocks", "keep", "exchange"]
 sqlite = ["store/sqlite", "directory/sqlite"]
 foundationdb = ["store/foundation-native", "common/foundation"]
 foundationdb-c = ["store/foundation-c", "common/foundation"]
@@ -67,26 +64,6 @@ nats = ["coordinator/nats"]
 zenoh = ["coordinator/zenoh"]
 kafka = ["coordinator/kafka"]
 exchange = ["http/exchange", "services/exchange"]
-enterprise = [ "jmap/enterprise", 
-               "smtp/enterprise", 
-               "common/enterprise", 
-               "store/enterprise", 
-               "managesieve/enterprise", 
-               "directory/enterprise", 
-               "email/enterprise",
-               "spam-filter/enterprise",
-               "http/enterprise",
-               "scim/enterprise",
-               "dav/enterprise",
-               "groupware/enterprise",
-               "trc/enterprise",
-               "registry/enterprise",
-               "services/enterprise",
-               "coordinator/enterprise",
-               "imap/enterprise",
-               "pop3/enterprise",
-               "utils/enterprise",
-               "http_proto/enterprise" ]
 dev_mode = [ "common/dev_mode", 
              "trc/dev_mode", 
              "dav/dev_mode",
