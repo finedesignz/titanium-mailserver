@@ -6,7 +6,7 @@ repository = "https://github.com/stalwartlabs/smtp-server"
 homepage = "https://stalw.art/smtp"
 keywords = ["smtp", "email", "mail", "server"]
 categories = ["email"]
-license = "AGPL-3.0-only OR LicenseRef-SEL"
+license = "AGPL-3.0-only"
 version = "1.2.1"
 edition = "2024"
 
@@ -54,7 +54,6 @@ mail-auth = { version = "0.16.0", features = ["test"] }
 mail-auth = { version = "0.16.0", features = ["test"] }
 
 [features]
-enterprise = ["store/enterprise", "utils/enterprise", "directory/enterprise", "common/enterprise", "email/enterprise", "registry/enterprise", "spam-filter/enterprise", "trc/enterprise"]
 
 #[[bench]]
 #name = "hash"
