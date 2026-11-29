@@ -1,9 +1,18 @@
 name: sync
 
 # Weekly upstream sync. Merges the newest upstream v1.x stable tag into sync/<tag>, re-runs the SEL
-# strip and the guard, opens ONE pull request and dispatches guard and image on that branch (events
-# created with GITHUB_TOKEN do not start pull_request workflows; workflow_dispatch is the exception).
-# The job never merges a pull request and never pushes to the base branch.
+# strip and the guard and opens ONE pull request. The job never merges a pull request and never
+# pushes to the base branch.
+#
+# Required checks: the pull request is opened with GITHUB_TOKEN, and GitHub starts no pull_request
+# workflows for events created with GITHUB_TOKEN. Checks from a workflow_dispatch run never satisfy a
+# required status check, even when they pass on the PR head commit. So the required checks guard and
+# image stay missing and the merge stays blocked until an authenticated maintainer or agent (a real
+# user login, no stored secret) runs:
+#   gh pr close <number> -R finedesignz/titanium-mailserver
+#   gh pr reopen <number> -R finedesignz/titanium-mailserver
+# The reopen fires the pull_request runs of guard and image on the PR head commit. Docs:
+# https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -36,7 +45,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -3,8 +3,10 @@
 #
 # Detects the newest upstream v1.x stable tag, builds a workflow-neutral snapshot of it, merges that
 # into sync/<tag> (never rebase, never force), re-runs the SEL strip and the guard, opens ONE pull
-# request, advances the upstream mirror branch by fast-forward and dispatches guard and image on the
-# sync branch. It never merges a pull request and never pushes to the base branch.
+# request and advances the upstream mirror branch by fast-forward. It never merges a pull request and
+# never pushes to the base branch. The required checks (guard, image) do not start from this job: a
+# pull request opened with GITHUB_TOKEN triggers no pull_request workflows, and workflow_dispatch runs
+# never satisfy a required status check. An authenticated maintainer or agent closes and reopens the PR.
 #
 # Inputs (environment, validated before use): IN_TAG (optional vX.Y.Z), IN_BASE (default main),
 # IN_MIRROR (default upstream/main), GH_TOKEN, GITHUB_REPOSITORY.
@@ -253,7 +255,7 @@ Upstream-Commit: $tag_commit")
     die "guard failed for $tag (exit $rc)"
   fi
 
-  # (10) push, open the PR, advance the mirror, dispatch the checks
+  # (10) push, open the PR, advance the mirror
   git push origin "sync/$tag"
   local pr_body delta
   pr_body=$(mktemp)
@@ -275,7 +277,16 @@ Upstream-Commit: $tag_commit")
     echo
     if [ -n "$resolved" ]; then printf '%s' "$resolved"; else echo "none"; fi
     echo
-    echo "guard and image are dispatched on this branch by the sync job. Nothing merges automatically."
+    echo "Required checks: this PR was opened by the sync job with GITHUB_TOKEN, so GitHub starts no"
+    echo "pull_request workflows for it and the required checks guard and image stay missing (merge blocked)."
+    echo "An authenticated maintainer or agent starts them by closing and reopening the PR:"
+    echo
+    echo '```'
+    echo "gh pr close <number> -R $GITHUB_REPOSITORY"
+    echo "gh pr reopen <number> -R $GITHUB_REPOSITORY"
+    echo '```'
+    echo
+    echo "Nothing merges automatically."
   } >"$pr_body"
   gh pr create -R "$GITHUB_REPOSITORY" --base "$base" --head "sync/$tag" \
     --title "Merge upstream $tag" --body-file "$pr_body"
@@ -283,9 +294,7 @@ Upstream-Commit: $tag_commit")
   if [ "$snapshot" != "$mirror_sha" ]; then
     git push origin "$snapshot:refs/heads/$mirror"
   fi
-  gh workflow run guard.yml -R "$GITHUB_REPOSITORY" --ref "sync/$tag"
-  gh workflow run image.yml -R "$GITHUB_REPOSITORY" --ref "sync/$tag"
-  log "done: sync/$tag opened, guard and image dispatched"
+  log "done: sync/$tag opened; close and reopen the PR as an authenticated user to start guard and image"
 }
 
 main "$@"; exit
