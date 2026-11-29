@@ -55,7 +55,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.key_set(&kv.key, &kv.value, kv.expires).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
         .caused_by(trc::location!())
@@ -76,7 +76,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.key_incr(&kv.key, kv.value, kv.expires).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
         .caused_by(trc::location!())
@@ -93,7 +93,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.key_delete(key.into().as_bytes()).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
         .caused_by(trc::location!())
@@ -115,7 +115,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.key_delete(key.into().as_bytes()).await.map(|_| ()),
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
         .caused_by(trc::location!())
@@ -135,7 +135,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.key_delete_prefix(prefix).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
         .caused_by(trc::location!())
@@ -169,7 +169,7 @@ impl InMemoryStore {
             InMemoryStore::Http(store) => {
                 Ok(store.get(key.into().as_str()).map(|value| T::from(value)))
             }
-            InMemoryStore::Sql(_) => Err(trc::StoreEvent::NotSupported.into_err()),
+            InMemoryStore::Sql(_) => Err(self.unsupported()),
         }
         .caused_by(trc::location!())
     }
@@ -189,7 +189,7 @@ impl InMemoryStore {
                 StaticMemoryStore::Set(set) => set.contains(key.into().as_str()),
             }),
             InMemoryStore::Http(store) => Ok(store.contains(key.into().as_str())),
-            InMemoryStore::Sql(_) => Err(trc::StoreEvent::NotSupported.into_err()),
+            InMemoryStore::Sql(_) => Err(self.unsupported()),
         }
         .caused_by(trc::location!())
     }
@@ -223,6 +223,16 @@ impl InMemoryStore {
             .await
     }
 
+    #[cold]
+    fn unsupported(&self) -> trc::Error {
+        match self {
+            InMemoryStore::Sql(Store::None) => trc::StoreEvent::NotConfigured
+                .into_err()
+                .details("The in-memory store is not available, check the startup log for errors."),
+            _ => trc::StoreEvent::NotSupported.into_err(),
+        }
+    }
+
     pub async fn try_lock(&self, prefix: u8, key: &[u8], duration: u64) -> trc::Result<bool> {
         #[cfg(stalwart_tests)]
         crate::dispatch::StoreOps::count_in_memory(self).await;
@@ -244,7 +254,7 @@ impl InMemoryStore {
                     .await
             }
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
     }
@@ -270,7 +280,7 @@ impl InMemoryStore {
                     .await
             }
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
     }
@@ -293,7 +303,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.try_lease(&key, token, duration).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
     }
@@ -316,7 +326,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.renew_lease(&key, token, duration).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
     }
@@ -333,7 +343,7 @@ impl InMemoryStore {
             #[cfg(feature = "keep")]
             InMemoryStore::Keep(store) => store.release_lease(&key, token).await,
             InMemoryStore::Sql(_) | InMemoryStore::Static(_) | InMemoryStore::Http(_) => {
-                Err(trc::StoreEvent::NotSupported.into_err())
+                Err(self.unsupported())
             }
         }
     }
@@ -499,3 +509,8 @@ impl From<Value<'static>> for String {
         }
     }
 }
+
+#[cfg(all(test, stalwart_tests))]
+#[rustfmt::skip]
+#[path = "../../../../../stalwart-tests/unit/store/src/dispatch/lookup/tests.rs"]
+mod tests;
