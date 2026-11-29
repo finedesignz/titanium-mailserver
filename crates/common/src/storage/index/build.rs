@@ -24,11 +24,6 @@ pub(crate) fn build_index(
     batch: &mut BatchBuilder,
     item: IndexValue<'_>,
     changed_by: u32,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")] tenant_id: Option<u32>,
-    // SPDX-SnippetEnd
     set: bool,
     pending_id: Option<Slot>,
 ) {
@@ -128,14 +123,6 @@ pub(crate) fn build_index(
 
             batch.add(ValueClass::Quota, value);
 
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            if let Some(tenant_id) = tenant_id {
-                batch.add(ValueClass::TenantQuota(tenant_id), value);
-            }
-            // SPDX-SnippetEnd
         }
         IndexValue::ObjectCount(kind) => {
             batch.add(ValueClass::ObjectCount(kind), if set { 1 } else { -1 });
@@ -173,11 +160,6 @@ pub(crate) fn merge_index(
     current: IndexValue<'_>,
     change: IndexValue<'_>,
     changed_by: u32,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")] tenant_id: Option<u32>,
-    // SPDX-SnippetEnd
     revoke_cleanup: RevokeCleanup,
     pending_id: Option<Slot>,
 ) -> trc::Result<()> {
@@ -398,14 +380,6 @@ pub(crate) fn merge_index(
             let value = new_used as i64 - old_used as i64;
             batch.add(ValueClass::Quota, value);
 
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            if let Some(tenant_id) = tenant_id {
-                batch.add(ValueClass::TenantQuota(tenant_id), value);
-            }
-            // SPDX-SnippetEnd
         }
         (IndexValue::ObjectCount(old_kind), IndexValue::ObjectCount(new_kind)) => {
             batch

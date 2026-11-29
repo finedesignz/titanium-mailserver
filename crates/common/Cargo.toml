@@ -97,7 +97,6 @@ dns-update = { version = "0.6.3", features = ["test_provider"] }
 [features]
 dev_mode = []
 exchange = ["store/exchange"]
-enterprise = ["store/enterprise", "utils/enterprise", "trc/enterprise", "telemetry/enterprise", "directory/enterprise", "coordinator/enterprise", "registry/enterprise", "jmap_proto/enterprise"]
 foundation = []
 redis = ["store/redis"]
 keep = ["store/keep"]

@@ -21,7 +21,6 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
 [features]
-enterprise = ["trc/enterprise"]
 
 [lints]
 workspace = true

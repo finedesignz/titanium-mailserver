@@ -29,12 +29,6 @@ pub enum RevokeCleanup {
 #[derive(Debug)]
 pub struct ObjectIndexBuilder<C, N> {
     changed_by: u32,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    tenant_id: Option<u32>,
-    // SPDX-SnippetEnd
     current: Option<C>,
     changes: Option<N>,
     pending_id: Option<Slot>,
@@ -52,12 +46,6 @@ impl<C, N> ObjectIndexBuilder<C, N> {
         Self {
             current: None,
             changes: None,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            tenant_id: None,
-            // SPDX-SnippetEnd
             changed_by: u32::MAX,
             pending_id: None,
             revoke_cleanup: RevokeCleanup::Scheduled,
@@ -102,27 +90,10 @@ impl<C, N> ObjectIndexBuilder<C, N> {
     }
 
     pub fn with_changed_by(mut self, ids: ChangedBy) -> Self {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        {
-            self.tenant_id = ids.tenant_id;
-        }
-        // SPDX-SnippetEnd
         self.changed_by = ids.account_id;
         self
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn with_tenant_id(mut self, tenant_id: Option<u32>) -> Self {
-        self.tenant_id = tenant_id;
-        self
-    }
-    // SPDX-SnippetEnd
 
     pub fn with_revoke_cleanup(mut self, revoke_cleanup: RevokeCleanup) -> Self {
         self.revoke_cleanup = revoke_cleanup;
@@ -136,19 +107,6 @@ impl<C: CurrentObject, N: SerializableObject> IntoOperations for ObjectIndexBuil
             (None, Some(changes)) => {
                 // Insertion
                 for item in changes.index_values() {
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    build_index(
-                        batch,
-                        item,
-                        self.changed_by,
-                        self.tenant_id,
-                        true,
-                        self.pending_id,
-                    );
-                    // SPDX-SnippetEnd
                     #[cfg(not(feature = "enterprise"))]
                     build_index(batch, item, self.changed_by, true, self.pending_id);
                 }
@@ -162,20 +120,6 @@ impl<C: CurrentObject, N: SerializableObject> IntoOperations for ObjectIndexBuil
                         || (self.pending_id.is_some()
                             && matches!(change, IndexValue::ParentProperty { .. }))
                     {
-                        // SPDX-SnippetBegin
-                        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                        // SPDX-License-Identifier: LicenseRef-SEL
-                        #[cfg(feature = "enterprise")]
-                        merge_index(
-                            batch,
-                            current,
-                            change,
-                            self.changed_by,
-                            self.tenant_id,
-                            self.revoke_cleanup,
-                            self.pending_id,
-                        )?;
-                        // SPDX-SnippetEnd
                         #[cfg(not(feature = "enterprise"))]
                         merge_index(
                             batch,
@@ -206,12 +150,6 @@ impl<C: CurrentObject, N: SerializableObject> IntoOperations for ObjectIndexBuil
                 // Deletion
                 current.assert(batch);
                 for item in current.index_values() {
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    build_index(batch, item, self.changed_by, self.tenant_id, false, None);
-                    // SPDX-SnippetEnd
                     #[cfg(not(feature = "enterprise"))]
                     build_index(batch, item, self.changed_by, false, None);
                 }

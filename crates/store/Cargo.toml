@@ -85,7 +85,6 @@ azure = ["azure_core", "azure_storage_blob", "azure_identity", "futures"]
 redis = ["dep:redis", "deadpool", "deadpool/rt_tokio_1", "futures"]
 keep = ["dep:keep-client", "dep:keep-proto"]
 
-enterprise = ["utils/enterprise", "trc/enterprise", "registry/enterprise"]
 exchange = []
 
 [lints]

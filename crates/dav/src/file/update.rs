@@ -180,18 +180,6 @@ impl FileUpdateRequestHandler for Server {
             }
 
             let account = self.account(account_id).await?;
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            // Validate quota
-            #[cfg(feature = "enterprise")]
-            let extra_bytes = (bytes.len() as u64).saturating_sub(u32::from(file.size) as u64);
-            #[cfg(feature = "enterprise")]
-            if extra_bytes > 0 {
-                self.has_available_tenant_quota(&account, extra_bytes)
-                    .await?;
-            }
-            // SPDX-SnippetEnd
 
             // Write blob
             let (blob_hash, blob_hold) = self
@@ -271,16 +259,6 @@ impl FileUpdateRequestHandler for Server {
                 resources.resources.count(false)
             })?;
 
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            // Validate quota
-            #[cfg(feature = "enterprise")]
-            if !bytes.is_empty() {
-                self.has_available_tenant_quota(&account, bytes.len() as u64)
-                    .await?;
-            }
-            // SPDX-SnippetEnd
 
             // Write blob
             let (blob_hash, blob_hold) = self

@@ -190,15 +190,6 @@ impl InMemorySwapStore {
             CacheSwapStore::Redis(store) => Ok(ChunkStore::Redis(store)),
             #[cfg(feature = "keep")]
             CacheSwapStore::Keep(client) => Ok(ChunkStore::Keep(client)),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(all(feature = "enterprise", feature = "redis"))]
-            CacheSwapStore::Sharded(store) => match store.get_store(route) {
-                InMemoryStore::Redis(store) => Ok(ChunkStore::Redis(store)),
-                _ => Err(unsupported()),
-            },
-            // SPDX-SnippetEnd
             #[allow(unreachable_patterns)]
             _ => Err(unsupported()),
         }

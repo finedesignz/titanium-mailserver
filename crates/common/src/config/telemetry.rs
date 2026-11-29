@@ -15,12 +15,6 @@ use registry::schema::{
     prelude::ObjectType,
     structs::{self, EventTracingLevel, HttpAuth, MetricsPrometheus, Tracer, WebHook},
 };
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use registry::schema::structs::Search;
-// SPDX-SnippetEnd
 use serde::Serialize;
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
@@ -62,12 +56,6 @@ pub enum TelemetrySubscriberType {
     Webhook(WebhookTracer),
     #[cfg(unix)]
     JournalTracer(crate::telemetry::tracers::journald::Subscriber),
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    StoreTracer(StoreTracer),
-    // SPDX-SnippetEnd
 }
 
 pub type OtelTracer = OtlpTracer;
@@ -105,18 +93,6 @@ pub struct WebhookTracer {
     pub client: reqwest::Client,
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[derive(Debug)]
-#[cfg(feature = "enterprise")]
-pub struct StoreTracer {
-    pub store: store::Store,
-    pub data: Option<store::Store>,
-    pub index_tx: IndexQueueNotify,
-    pub index: bool,
-}
-// SPDX-SnippetEnd
 
 #[derive(Debug)]
 pub enum RotationStrategy {
@@ -527,12 +503,6 @@ impl Tracers {
                     TelemetrySubscriberType::JournalTracer(_) => {
                         EventType::Telemetry(TelemetryEvent::JournalError).into()
                     }
-                    // SPDX-SnippetBegin
-                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                    // SPDX-License-Identifier: LicenseRef-SEL
-                    #[cfg(feature = "enterprise")]
-                    TelemetrySubscriberType::StoreTracer(_) => None,
-                    // SPDX-SnippetEnd
                 };
 
                 // Parse disabled events
@@ -556,35 +526,6 @@ impl Tracers {
                 }
             }
 
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-
-            // Parse tracing history
-            #[cfg(feature = "enterprise")]
-            if storage.tracing.is_active() {
-                let index = bp.setting_infallible::<Search>().await.index_telemetry;
-                let mut tracer = TelemetrySubscriber {
-                    id: if index { "history-idx" } else { "history" }.to_string(),
-                    interests: Default::default(),
-                    lossy: false,
-                    typ: TelemetrySubscriberType::StoreTracer(StoreTracer {
-                        data: (!storage.tracing.is_same(&storage.data))
-                            .then(|| storage.data.clone()),
-                        store: storage.tracing.clone(),
-                        index_tx,
-                        index,
-                    }),
-                };
-
-                for event_type in StoreTracer::default_events() {
-                    tracer.interests.set(event_type);
-                    global_interests.set(event_type);
-                }
-
-                tracers.push(tracer);
-            }
-            // SPDX-SnippetEnd
 
             // Parse webhooks
             for hook in bp.list_infallible::<WebHook>().await {
