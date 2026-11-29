@@ -3,7 +3,7 @@
 # Needs docker, curl, jq, openssl. Writes the report (default smoke-report.json) as it goes, never
 # the passwords. Exit 0 only when every GATE passed; RECORD entries never fail the run.
 #
-# GATES: healthz 200, session 401 without auth and 200 with the recovery admin, one management
+# GATES: healthz 200, POST /jmap/ without auth 401, session 200 with the recovery admin, one management
 # call that is not an error, domain create, non-empty dnsZoneFile with a _domainkey record,
 # account create found again by a domainId query.
 # RECORDED (never gated): Bootstrap read, ApiKey credential create, account disable, account
@@ -108,8 +108,13 @@ done
 gate healthz_live "$up" "GET /healthz/live -> ${JS}"
 
 # 2. session: 401 without auth, 200 with the recovery admin
+#    GET /jmap/session without credentials is public by design (capabilities only): recorded, not gated.
 http GET /jmap/session
-gate session_unauthenticated "$([ "$JS" = 401 ] && echo 1 || echo 0)" "GET /jmap/session without auth -> ${JS}"
+rec session_public_status "$(jq -cn --arg s "$JS" '{http:($s|tonumber)}')"
+#    Refusal is gated on a management call without credentials (a wrong password is recorded at the end).
+JS="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+  --data-binary '{"using":["urn:ietf:params:jmap:core"],"methodCalls":[]}' "${BASE}/jmap/" 2>/dev/null)" || JS=000
+gate jmap_unauthenticated_refused "$([ "$JS" = 401 ] && echo 1 || echo 0)" "POST /jmap/ without auth -> ${JS}"
 http GET /jmap/session auth
 gate session_authenticated "$([ "$JS" = 200 ] && echo 1 || echo 0)" "GET /jmap/session with recovery admin -> ${JS}"
 
@@ -169,6 +174,11 @@ jmap "$(jq -cn --arg id "$ACC_ID" '[["x:Account/set",{destroy:[$id]},"c1"]]')" |
 snap probe_account_destroy
 jmap "$(jq -cn --arg id "$DOM_ID" '[["x:Domain/set",{destroy:[$id]},"c1"]]')" || true
 snap cleanup_domain_destroy
+
+# One wrong credential, last, so a failed-auth ban cannot affect the gated calls above.
+BAD_B64="$(printf 'admin:%s' "wrong-$(openssl rand -hex 8)" | base64 | tr -d '\n')"
+JS="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: Basic ${BAD_B64}" "${BASE}/jmap/session" 2>/dev/null)" || JS=000
+rec session_wrong_credential "$(jq -cn --arg s "$JS" '{http:($s|tonumber)}')"
 
 # Edition evidence: endpoints the API spec marks as not available in this edition
 http GET /api/token/tracing auth || true
