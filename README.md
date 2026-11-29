@@ -1,3 +1,11 @@
+## Titanium Mailserver fork
+
+- This is a modified version of [Stalwart](https://github.com/stalwartlabs/stalwart) by Stalwart Labs.
+- Removed: all SEL-licensed code, the `scim` and `scim-proto` crates and the `enterprise` feature (see `SEL-REMOVAL.md` and `NOTICE`). The rest is used under AGPL-3.0-only or the licenses named in the file headers.
+- Not affiliated with or endorsed by Stalwart Labs.
+- Source of this version: https://github.com/finedesignz/titanium-mailserver (upstream: https://github.com/stalwartlabs/stalwart).
+- Build: `cargo build --release -p stalwart --no-default-features --features rocks`, or `docker build .` (the Dockerfile uses the same flags).
+
 <p align="center">
     <a href="https://stalw.art">
     <img src="./img/logo-red.svg" height="150">
