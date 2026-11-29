@@ -80,6 +80,7 @@ main() {
   # (2) upstream remote and tag selection
   git remote remove upstream 2>/dev/null || true
   git remote add upstream "$UPSTREAM_URL"
+  git fetch --quiet --tags upstream
   local tag newest
   newest=$(git ls-remote --tags --refs upstream 'refs/tags/v1.*' | sed 's#.*refs/tags/##' \
     | grep -E "$TAG_RE" | sort -V | tail -n1 || true)
@@ -123,7 +124,6 @@ main() {
   fi
 
   # (5) workflow-neutral snapshot: the tag's tree with .github/workflows held at the mirror tip
-  git fetch --quiet --no-tags upstream "refs/tags/$tag:refs/tags/$tag"
   local tag_commit snap_tree snapshot idx wf_tree
   tag_commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
   idx=$(mktemp -u)
