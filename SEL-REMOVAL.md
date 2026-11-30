@@ -85,3 +85,20 @@ Deleted paths (68):
 - crates/store/src/backend/composite/sharded_blob.rs
 - crates/store/src/backend/composite/sharded_lookup.rs
 
+## Strip of v1.2.2
+
+- Upstream commit: c0c3c80cbf59d1f372adc6f2e62e74df0a9abad1
+- ossify.py blob (pinned): 5e2a605118bcaa0ad0f8d79cb0d426ed0153a044
+- Files deleted by ossify.py: 3
+- Crate roots emptied by ossify.py: 0
+- SEL snippets removed: 1698 from 25 files
+- Crate directories removed by strip-cargo.py: none
+- Non-.rs paths removed (EXTRA_SEL_PATHS): none
+- Files edited by strip-cargo.py: crates/dav-proto/Cargo.toml, crates/main/Cargo.toml, crates/smtp/Cargo.toml, Cargo.lock
+
+Deleted paths (3):
+
+- crates/store/src/backend/composite/mirrored_blob/health.rs
+- crates/store/src/backend/composite/mirrored_blob/mod.rs
+- crates/store/src/backend/composite/mirrored_blob/repair.rs
+

@@ -258,431 +258,6 @@ impl<'de> serde::Deserialize<'de> for ActionType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for AiModelType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            AiModelType,
-            b"OpenAi" => AiModelType::OpenAi,
-            b"Anthropic" => AiModelType::Anthropic,
-            b"Gemini" => AiModelType::Gemini,
-            b"Ollama" => AiModelType::Ollama,
-            b"TypeSafe" => AiModelType::TypeSafe,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            AiModelType::OpenAi => "OpenAi",
-            AiModelType::Anthropic => "Anthropic",
-            AiModelType::Gemini => "Gemini",
-            AiModelType::Ollama => "Ollama",
-            AiModelType::TypeSafe => "TypeSafe",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(AiModelType::OpenAi),
-            1 => Some(AiModelType::Anthropic),
-            2 => Some(AiModelType::Gemini),
-            3 => Some(AiModelType::Ollama),
-            4 => Some(AiModelType::TypeSafe),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for AiModelType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for AiModelType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for AiOpenAiProfile {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            AiOpenAiProfile,
-            b"OpenAi" => AiOpenAiProfile::OpenAi,
-            b"Azure" => AiOpenAiProfile::Azure,
-            b"Vllm" => AiOpenAiProfile::Vllm,
-            b"LlamaCpp" => AiOpenAiProfile::LlamaCpp,
-            b"Generic" => AiOpenAiProfile::Generic,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            AiOpenAiProfile::OpenAi => "OpenAi",
-            AiOpenAiProfile::Azure => "Azure",
-            AiOpenAiProfile::Vllm => "Vllm",
-            AiOpenAiProfile::LlamaCpp => "LlamaCpp",
-            AiOpenAiProfile::Generic => "Generic",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(AiOpenAiProfile::OpenAi),
-            1 => Some(AiOpenAiProfile::Azure),
-            2 => Some(AiOpenAiProfile::Vllm),
-            3 => Some(AiOpenAiProfile::LlamaCpp),
-            4 => Some(AiOpenAiProfile::Generic),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for AiOpenAiProfile {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for AiOpenAiProfile {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for AiReasoning {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            AiReasoning,
-            b"Default" => AiReasoning::Default,
-            b"Off" => AiReasoning::Off,
-            b"Low" => AiReasoning::Low,
-            b"Medium" => AiReasoning::Medium,
-            b"High" => AiReasoning::High,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            AiReasoning::Default => "Default",
-            AiReasoning::Off => "Off",
-            AiReasoning::Low => "Low",
-            AiReasoning::Medium => "Medium",
-            AiReasoning::High => "High",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(AiReasoning::Default),
-            1 => Some(AiReasoning::Off),
-            2 => Some(AiReasoning::Low),
-            3 => Some(AiReasoning::Medium),
-            4 => Some(AiReasoning::High),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for AiReasoning {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for AiReasoning {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for AlertEmailType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            AlertEmailType,
-            b"Disabled" => AlertEmailType::Disabled,
-            b"Enabled" => AlertEmailType::Enabled,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            AlertEmailType::Disabled => "Disabled",
-            AlertEmailType::Enabled => "Enabled",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(AlertEmailType::Disabled),
-            1 => Some(AlertEmailType::Enabled),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for AlertEmailType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for AlertEmailType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for AlertEventType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            AlertEventType,
-            b"Disabled" => AlertEventType::Disabled,
-            b"Enabled" => AlertEventType::Enabled,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            AlertEventType::Disabled => "Disabled",
-            AlertEventType::Enabled => "Enabled",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(AlertEventType::Disabled),
-            1 => Some(AlertEventType::Enabled),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for AlertEventType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for AlertEventType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for ArchivedItemStatus {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            ArchivedItemStatus,
-            b"archived" => ArchivedItemStatus::Archived,
-            b"requestRestore" => ArchivedItemStatus::RequestRestore,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            ArchivedItemStatus::Archived => "archived",
-            ArchivedItemStatus::RequestRestore => "requestRestore",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(ArchivedItemStatus::Archived),
-            1 => Some(ArchivedItemStatus::RequestRestore),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for ArchivedItemStatus {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for ArchivedItemStatus {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for ArchivedItemType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            ArchivedItemType,
-            b"Email" => ArchivedItemType::Email,
-            b"FileNode" => ArchivedItemType::FileNode,
-            b"CalendarEvent" => ArchivedItemType::CalendarEvent,
-            b"ContactCard" => ArchivedItemType::ContactCard,
-            b"SieveScript" => ArchivedItemType::SieveScript,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            ArchivedItemType::Email => "Email",
-            ArchivedItemType::FileNode => "FileNode",
-            ArchivedItemType::CalendarEvent => "CalendarEvent",
-            ArchivedItemType::ContactCard => "ContactCard",
-            ArchivedItemType::SieveScript => "SieveScript",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(ArchivedItemType::Email),
-            1 => Some(ArchivedItemType::FileNode),
-            2 => Some(ArchivedItemType::CalendarEvent),
-            3 => Some(ArchivedItemType::ContactCard),
-            4 => Some(ArchivedItemType::SieveScript),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for ArchivedItemType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for ArchivedItemType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for ArfAuthFailureType {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -1220,100 +795,7 @@ impl<'de> serde::Deserialize<'de> for BackupVerifyMode {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for BlobStoreBaseType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            BlobStoreBaseType,
-            b"S3" => BlobStoreBaseType::S3,
-            b"Azure" => BlobStoreBaseType::Azure,
-            b"FileSystem" => BlobStoreBaseType::FileSystem,
-            b"FoundationDb" => BlobStoreBaseType::FoundationDb,
-            b"PostgreSql" => BlobStoreBaseType::PostgreSql,
-            b"MySql" => BlobStoreBaseType::MySql,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            BlobStoreBaseType::S3 => "S3",
-            BlobStoreBaseType::Azure => "Azure",
-            BlobStoreBaseType::FileSystem => "FileSystem",
-            BlobStoreBaseType::FoundationDb => "FoundationDb",
-            BlobStoreBaseType::PostgreSql => "PostgreSql",
-            BlobStoreBaseType::MySql => "MySql",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(BlobStoreBaseType::S3),
-            1 => Some(BlobStoreBaseType::Azure),
-            2 => Some(BlobStoreBaseType::FileSystem),
-            3 => Some(BlobStoreBaseType::FoundationDb),
-            4 => Some(BlobStoreBaseType::PostgreSql),
-            5 => Some(BlobStoreBaseType::MySql),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 6;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for BlobStoreBaseType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for BlobStoreBaseType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for BlobStoreType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            BlobStoreType,
-            b"Default" => BlobStoreType::Default,
-            b"Sharded" => BlobStoreType::Sharded,
-            b"S3" => BlobStoreType::S3,
-            b"Azure" => BlobStoreType::Azure,
-            b"FileSystem" => BlobStoreType::FileSystem,
-            b"FoundationDb" => BlobStoreType::FoundationDb,
-            b"PostgreSql" => BlobStoreType::PostgreSql,
-            b"MySql" => BlobStoreType::MySql,
-            b"Mirrored" => BlobStoreType::Mirrored,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -1333,24 +815,12 @@ impl EnumImpl for BlobStoreType {
     fn as_str(&self) -> &'static str {
         match self {
             BlobStoreType::Default => "Default",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            BlobStoreType::Sharded => "Sharded",
-            // SPDX-SnippetEnd
             BlobStoreType::S3 => "S3",
             BlobStoreType::Azure => "Azure",
             BlobStoreType::FileSystem => "FileSystem",
             BlobStoreType::FoundationDb => "FoundationDb",
             BlobStoreType::PostgreSql => "PostgreSql",
             BlobStoreType::MySql => "MySql",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            BlobStoreType::Mirrored => "Mirrored",
-            // SPDX-SnippetEnd
         }
     }
 
@@ -1361,24 +831,12 @@ impl EnumImpl for BlobStoreType {
     fn from_id(id: u16) -> Option<Self> {
         match id {
             0 => Some(BlobStoreType::Default),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            1 => Some(BlobStoreType::Sharded),
-            // SPDX-SnippetEnd
             2 => Some(BlobStoreType::S3),
             3 => Some(BlobStoreType::Azure),
             4 => Some(BlobStoreType::FileSystem),
             5 => Some(BlobStoreType::FoundationDb),
             6 => Some(BlobStoreType::PostgreSql),
             7 => Some(BlobStoreType::MySql),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            8 => Some(BlobStoreType::Mirrored),
-            // SPDX-SnippetEnd
             _ => None,
         }
     }
@@ -5231,88 +4689,7 @@ impl<'de> serde::Deserialize<'de> for HttpLookupFormatType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for InMemoryStoreBaseType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            InMemoryStoreBaseType,
-            b"Redis" => InMemoryStoreBaseType::Redis,
-            b"RedisCluster" => InMemoryStoreBaseType::RedisCluster,
-            b"RedisSentinel" => InMemoryStoreBaseType::RedisSentinel,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            InMemoryStoreBaseType::Redis => "Redis",
-            InMemoryStoreBaseType::RedisCluster => "RedisCluster",
-            InMemoryStoreBaseType::RedisSentinel => "RedisSentinel",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(InMemoryStoreBaseType::Redis),
-            1 => Some(InMemoryStoreBaseType::RedisCluster),
-            2 => Some(InMemoryStoreBaseType::RedisSentinel),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 3;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for InMemoryStoreBaseType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for InMemoryStoreBaseType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for InMemoryStoreType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            InMemoryStoreType,
-            b"Default" => InMemoryStoreType::Default,
-            b"Sharded" => InMemoryStoreType::Sharded,
-            b"Redis" => InMemoryStoreType::Redis,
-            b"RedisCluster" => InMemoryStoreType::RedisCluster,
-            b"RedisSentinel" => InMemoryStoreType::RedisSentinel,
-            b"Keep" => InMemoryStoreType::Keep,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -5330,12 +4707,6 @@ impl EnumImpl for InMemoryStoreType {
     fn as_str(&self) -> &'static str {
         match self {
             InMemoryStoreType::Default => "Default",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            InMemoryStoreType::Sharded => "Sharded",
-            // SPDX-SnippetEnd
             InMemoryStoreType::Redis => "Redis",
             InMemoryStoreType::RedisCluster => "RedisCluster",
             InMemoryStoreType::RedisSentinel => "RedisSentinel",
@@ -5350,12 +4721,6 @@ impl EnumImpl for InMemoryStoreType {
     fn from_id(id: u16) -> Option<Self> {
         match id {
             0 => Some(InMemoryStoreType::Default),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            1 => Some(InMemoryStoreType::Sharded),
-            // SPDX-SnippetEnd
             2 => Some(InMemoryStoreType::Redis),
             3 => Some(InMemoryStoreType::RedisCluster),
             4 => Some(InMemoryStoreType::RedisSentinel),
@@ -5500,24 +4865,6 @@ impl<'de> serde::Deserialize<'de> for IndexStatusType {
 }
 
 impl EnumImpl for IndexType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            IndexType,
-            b"telemetry" => IndexType::Telemetry,
-            b"email" => IndexType::Email,
-            b"calendar" => IndexType::Calendar,
-            b"contacts" => IndexType::Contacts,
-            b"file" => IndexType::File,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -5533,12 +4880,6 @@ impl EnumImpl for IndexType {
 
     fn as_str(&self) -> &'static str {
         match self {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            IndexType::Telemetry => "telemetry",
-            // SPDX-SnippetEnd
             IndexType::Email => "email",
             IndexType::Calendar => "calendar",
             IndexType::Contacts => "contacts",
@@ -5552,12 +4893,6 @@ impl EnumImpl for IndexType {
 
     fn from_id(id: u16) -> Option<Self> {
         match id {
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            0 => Some(IndexType::Telemetry),
-            // SPDX-SnippetEnd
             1 => Some(IndexType::Email),
             2 => Some(IndexType::Calendar),
             3 => Some(IndexType::Contacts),
@@ -7129,27 +6464,6 @@ impl<'de> serde::Deserialize<'de> for LogRotateFrequency {
 }
 
 impl EnumImpl for LookupStoreType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            LookupStoreType,
-            b"PostgreSql" => LookupStoreType::PostgreSql,
-            b"MySql" => LookupStoreType::MySql,
-            b"Sqlite" => LookupStoreType::Sqlite,
-            b"Sharded" => LookupStoreType::Sharded,
-            b"Redis" => LookupStoreType::Redis,
-            b"RedisCluster" => LookupStoreType::RedisCluster,
-            b"RedisSentinel" => LookupStoreType::RedisSentinel,
-            b"Keep" => LookupStoreType::Keep,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -7171,12 +6485,6 @@ impl EnumImpl for LookupStoreType {
             LookupStoreType::PostgreSql => "PostgreSql",
             LookupStoreType::MySql => "MySql",
             LookupStoreType::Sqlite => "Sqlite",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            LookupStoreType::Sharded => "Sharded",
-            // SPDX-SnippetEnd
             LookupStoreType::Redis => "Redis",
             LookupStoreType::RedisCluster => "RedisCluster",
             LookupStoreType::RedisSentinel => "RedisSentinel",
@@ -7193,12 +6501,6 @@ impl EnumImpl for LookupStoreType {
             0 => Some(LookupStoreType::PostgreSql),
             1 => Some(LookupStoreType::MySql),
             2 => Some(LookupStoreType::Sqlite),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            3 => Some(LookupStoreType::Sharded),
-            // SPDX-SnippetEnd
             4 => Some(LookupStoreType::Redis),
             5 => Some(LookupStoreType::RedisCluster),
             6 => Some(LookupStoreType::RedisSentinel),
@@ -7862,68 +7164,6 @@ impl<'de> serde::Deserialize<'de> for MetadataDataType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for MetricType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            MetricType,
-            b"Counter" => MetricType::Counter,
-            b"Gauge" => MetricType::Gauge,
-            b"Histogram" => MetricType::Histogram,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            MetricType::Counter => "Counter",
-            MetricType::Gauge => "Gauge",
-            MetricType::Histogram => "Histogram",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(MetricType::Counter),
-            1 => Some(MetricType::Gauge),
-            2 => Some(MetricType::Histogram),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 3;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for MetricType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for MetricType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for MetricsOtelType {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -8031,74 +7271,6 @@ impl<'de> serde::Deserialize<'de> for MetricsPrometheusType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for MetricsStoreType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            MetricsStoreType,
-            b"Disabled" => MetricsStoreType::Disabled,
-            b"Default" => MetricsStoreType::Default,
-            b"FoundationDb" => MetricsStoreType::FoundationDb,
-            b"PostgreSql" => MetricsStoreType::PostgreSql,
-            b"MySql" => MetricsStoreType::MySql,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            MetricsStoreType::Disabled => "Disabled",
-            MetricsStoreType::Default => "Default",
-            MetricsStoreType::FoundationDb => "FoundationDb",
-            MetricsStoreType::PostgreSql => "PostgreSql",
-            MetricsStoreType::MySql => "MySql",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(MetricsStoreType::Disabled),
-            1 => Some(MetricsStoreType::Default),
-            2 => Some(MetricsStoreType::FoundationDb),
-            3 => Some(MetricsStoreType::PostgreSql),
-            4 => Some(MetricsStoreType::MySql),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for MetricsStoreType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for MetricsStoreType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for MilterVersion {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -9580,703 +8752,6 @@ impl<'de> serde::Deserialize<'de> for PasswordStrength {
 }
 
 impl EnumImpl for Permission {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            Permission,
-            b"authenticate" => Permission::Authenticate,
-            b"authenticateWithAlias" => Permission::AuthenticateWithAlias,
-            b"interactAi" => Permission::InteractAi,
-            b"impersonate" => Permission::Impersonate,
-            b"unlimitedRequests" => Permission::UnlimitedRequests,
-            b"unlimitedUploads" => Permission::UnlimitedUploads,
-            b"fetchAnyBlob" => Permission::FetchAnyBlob,
-            b"emailSend" => Permission::EmailSend,
-            b"emailReceive" => Permission::EmailReceive,
-            b"calendarAlarmsSend" => Permission::CalendarAlarmsSend,
-            b"calendarSchedulingSend" => Permission::CalendarSchedulingSend,
-            b"calendarSchedulingReceive" => Permission::CalendarSchedulingReceive,
-            b"jmapPushSubscriptionGet" => Permission::JmapPushSubscriptionGet,
-            b"jmapPushSubscriptionCreate" => Permission::JmapPushSubscriptionCreate,
-            b"jmapPushSubscriptionUpdate" => Permission::JmapPushSubscriptionUpdate,
-            b"jmapPushSubscriptionDestroy" => Permission::JmapPushSubscriptionDestroy,
-            b"jmapMailboxGet" => Permission::JmapMailboxGet,
-            b"jmapMailboxChanges" => Permission::JmapMailboxChanges,
-            b"jmapMailboxQuery" => Permission::JmapMailboxQuery,
-            b"jmapMailboxQueryChanges" => Permission::JmapMailboxQueryChanges,
-            b"jmapMailboxCreate" => Permission::JmapMailboxCreate,
-            b"jmapMailboxUpdate" => Permission::JmapMailboxUpdate,
-            b"jmapMailboxDestroy" => Permission::JmapMailboxDestroy,
-            b"jmapThreadGet" => Permission::JmapThreadGet,
-            b"jmapThreadChanges" => Permission::JmapThreadChanges,
-            b"jmapEmailGet" => Permission::JmapEmailGet,
-            b"jmapEmailChanges" => Permission::JmapEmailChanges,
-            b"jmapEmailQuery" => Permission::JmapEmailQuery,
-            b"jmapEmailQueryChanges" => Permission::JmapEmailQueryChanges,
-            b"jmapEmailCreate" => Permission::JmapEmailCreate,
-            b"jmapEmailUpdate" => Permission::JmapEmailUpdate,
-            b"jmapEmailDestroy" => Permission::JmapEmailDestroy,
-            b"jmapEmailCopy" => Permission::JmapEmailCopy,
-            b"jmapEmailImport" => Permission::JmapEmailImport,
-            b"jmapEmailParse" => Permission::JmapEmailParse,
-            b"jmapSearchSnippetGet" => Permission::JmapSearchSnippetGet,
-            b"jmapIdentityGet" => Permission::JmapIdentityGet,
-            b"jmapIdentityChanges" => Permission::JmapIdentityChanges,
-            b"jmapIdentityCreate" => Permission::JmapIdentityCreate,
-            b"jmapIdentityUpdate" => Permission::JmapIdentityUpdate,
-            b"jmapIdentityDestroy" => Permission::JmapIdentityDestroy,
-            b"jmapEmailSubmissionGet" => Permission::JmapEmailSubmissionGet,
-            b"jmapEmailSubmissionChanges" => Permission::JmapEmailSubmissionChanges,
-            b"jmapEmailSubmissionQuery" => Permission::JmapEmailSubmissionQuery,
-            b"jmapEmailSubmissionQueryChanges" => Permission::JmapEmailSubmissionQueryChanges,
-            b"jmapEmailSubmissionCreate" => Permission::JmapEmailSubmissionCreate,
-            b"jmapEmailSubmissionUpdate" => Permission::JmapEmailSubmissionUpdate,
-            b"jmapEmailSubmissionDestroy" => Permission::JmapEmailSubmissionDestroy,
-            b"jmapVacationResponseGet" => Permission::JmapVacationResponseGet,
-            b"jmapVacationResponseCreate" => Permission::JmapVacationResponseCreate,
-            b"jmapVacationResponseUpdate" => Permission::JmapVacationResponseUpdate,
-            b"jmapVacationResponseDestroy" => Permission::JmapVacationResponseDestroy,
-            b"jmapSieveScriptGet" => Permission::JmapSieveScriptGet,
-            b"jmapSieveScriptQuery" => Permission::JmapSieveScriptQuery,
-            b"jmapSieveScriptValidate" => Permission::JmapSieveScriptValidate,
-            b"jmapSieveScriptCreate" => Permission::JmapSieveScriptCreate,
-            b"jmapSieveScriptUpdate" => Permission::JmapSieveScriptUpdate,
-            b"jmapSieveScriptDestroy" => Permission::JmapSieveScriptDestroy,
-            b"jmapPrincipalGet" => Permission::JmapPrincipalGet,
-            b"jmapPrincipalQuery" => Permission::JmapPrincipalQuery,
-            b"jmapPrincipalChanges" => Permission::JmapPrincipalChanges,
-            b"jmapPrincipalQueryChanges" => Permission::JmapPrincipalQueryChanges,
-            b"jmapPrincipalGetAvailability" => Permission::JmapPrincipalGetAvailability,
-            b"jmapQuotaGet" => Permission::JmapQuotaGet,
-            b"jmapQuotaChanges" => Permission::JmapQuotaChanges,
-            b"jmapQuotaQuery" => Permission::JmapQuotaQuery,
-            b"jmapQuotaQueryChanges" => Permission::JmapQuotaQueryChanges,
-            b"jmapBlobGet" => Permission::JmapBlobGet,
-            b"jmapBlobCopy" => Permission::JmapBlobCopy,
-            b"jmapBlobLookup" => Permission::JmapBlobLookup,
-            b"jmapBlobUpload" => Permission::JmapBlobUpload,
-            b"jmapAddressBookGet" => Permission::JmapAddressBookGet,
-            b"jmapAddressBookChanges" => Permission::JmapAddressBookChanges,
-            b"jmapAddressBookCreate" => Permission::JmapAddressBookCreate,
-            b"jmapAddressBookUpdate" => Permission::JmapAddressBookUpdate,
-            b"jmapAddressBookDestroy" => Permission::JmapAddressBookDestroy,
-            b"jmapContactCardGet" => Permission::JmapContactCardGet,
-            b"jmapContactCardChanges" => Permission::JmapContactCardChanges,
-            b"jmapContactCardQuery" => Permission::JmapContactCardQuery,
-            b"jmapContactCardQueryChanges" => Permission::JmapContactCardQueryChanges,
-            b"jmapContactCardCreate" => Permission::JmapContactCardCreate,
-            b"jmapContactCardUpdate" => Permission::JmapContactCardUpdate,
-            b"jmapContactCardDestroy" => Permission::JmapContactCardDestroy,
-            b"jmapContactCardCopy" => Permission::JmapContactCardCopy,
-            b"jmapContactCardParse" => Permission::JmapContactCardParse,
-            b"jmapFileNodeGet" => Permission::JmapFileNodeGet,
-            b"jmapFileNodeChanges" => Permission::JmapFileNodeChanges,
-            b"jmapFileNodeQuery" => Permission::JmapFileNodeQuery,
-            b"jmapFileNodeQueryChanges" => Permission::JmapFileNodeQueryChanges,
-            b"jmapFileNodeCreate" => Permission::JmapFileNodeCreate,
-            b"jmapFileNodeUpdate" => Permission::JmapFileNodeUpdate,
-            b"jmapFileNodeDestroy" => Permission::JmapFileNodeDestroy,
-            b"jmapFileNodeCopy" => Permission::JmapFileNodeCopy,
-            b"jmapShareNotificationGet" => Permission::JmapShareNotificationGet,
-            b"jmapShareNotificationChanges" => Permission::JmapShareNotificationChanges,
-            b"jmapShareNotificationQuery" => Permission::JmapShareNotificationQuery,
-            b"jmapShareNotificationQueryChanges" => Permission::JmapShareNotificationQueryChanges,
-            b"jmapShareNotificationCreate" => Permission::JmapShareNotificationCreate,
-            b"jmapShareNotificationUpdate" => Permission::JmapShareNotificationUpdate,
-            b"jmapShareNotificationDestroy" => Permission::JmapShareNotificationDestroy,
-            b"jmapCalendarGet" => Permission::JmapCalendarGet,
-            b"jmapCalendarChanges" => Permission::JmapCalendarChanges,
-            b"jmapCalendarCreate" => Permission::JmapCalendarCreate,
-            b"jmapCalendarUpdate" => Permission::JmapCalendarUpdate,
-            b"jmapCalendarDestroy" => Permission::JmapCalendarDestroy,
-            b"jmapCalendarEventGet" => Permission::JmapCalendarEventGet,
-            b"jmapCalendarEventChanges" => Permission::JmapCalendarEventChanges,
-            b"jmapCalendarEventQuery" => Permission::JmapCalendarEventQuery,
-            b"jmapCalendarEventQueryChanges" => Permission::JmapCalendarEventQueryChanges,
-            b"jmapCalendarEventCreate" => Permission::JmapCalendarEventCreate,
-            b"jmapCalendarEventUpdate" => Permission::JmapCalendarEventUpdate,
-            b"jmapCalendarEventDestroy" => Permission::JmapCalendarEventDestroy,
-            b"jmapCalendarEventCopy" => Permission::JmapCalendarEventCopy,
-            b"jmapCalendarEventParse" => Permission::JmapCalendarEventParse,
-            b"jmapCalendarEventNotificationGet" => Permission::JmapCalendarEventNotificationGet,
-            b"jmapCalendarEventNotificationChanges" => Permission::JmapCalendarEventNotificationChanges,
-            b"jmapCalendarEventNotificationQuery" => Permission::JmapCalendarEventNotificationQuery,
-            b"jmapCalendarEventNotificationQueryChanges" => Permission::JmapCalendarEventNotificationQueryChanges,
-            b"jmapCalendarEventNotificationCreate" => Permission::JmapCalendarEventNotificationCreate,
-            b"jmapCalendarEventNotificationUpdate" => Permission::JmapCalendarEventNotificationUpdate,
-            b"jmapCalendarEventNotificationDestroy" => Permission::JmapCalendarEventNotificationDestroy,
-            b"jmapParticipantIdentityGet" => Permission::JmapParticipantIdentityGet,
-            b"jmapParticipantIdentityChanges" => Permission::JmapParticipantIdentityChanges,
-            b"jmapParticipantIdentityCreate" => Permission::JmapParticipantIdentityCreate,
-            b"jmapParticipantIdentityUpdate" => Permission::JmapParticipantIdentityUpdate,
-            b"jmapParticipantIdentityDestroy" => Permission::JmapParticipantIdentityDestroy,
-            b"jmapCoreEcho" => Permission::JmapCoreEcho,
-            b"jmapMetadataGet" => Permission::JmapMetadataGet,
-            b"jmapMetadataSet" => Permission::JmapMetadataSet,
-            b"jmapMetadataPrivate" => Permission::JmapMetadataPrivate,
-            b"imapAuthenticate" => Permission::ImapAuthenticate,
-            b"imapAclGet" => Permission::ImapAclGet,
-            b"imapAclSet" => Permission::ImapAclSet,
-            b"imapMyRights" => Permission::ImapMyRights,
-            b"imapListRights" => Permission::ImapListRights,
-            b"imapAppend" => Permission::ImapAppend,
-            b"imapCapability" => Permission::ImapCapability,
-            b"imapId" => Permission::ImapId,
-            b"imapCopy" => Permission::ImapCopy,
-            b"imapMove" => Permission::ImapMove,
-            b"imapCreate" => Permission::ImapCreate,
-            b"imapDelete" => Permission::ImapDelete,
-            b"imapEnable" => Permission::ImapEnable,
-            b"imapExpunge" => Permission::ImapExpunge,
-            b"imapFetch" => Permission::ImapFetch,
-            b"imapIdle" => Permission::ImapIdle,
-            b"imapList" => Permission::ImapList,
-            b"imapLsub" => Permission::ImapLsub,
-            b"imapNamespace" => Permission::ImapNamespace,
-            b"imapRename" => Permission::ImapRename,
-            b"imapSearch" => Permission::ImapSearch,
-            b"imapSort" => Permission::ImapSort,
-            b"imapSelect" => Permission::ImapSelect,
-            b"imapExamine" => Permission::ImapExamine,
-            b"imapStatus" => Permission::ImapStatus,
-            b"imapStore" => Permission::ImapStore,
-            b"imapSubscribe" => Permission::ImapSubscribe,
-            b"imapThread" => Permission::ImapThread,
-            b"imapMetadataGet" => Permission::ImapMetadataGet,
-            b"imapMetadataSet" => Permission::ImapMetadataSet,
-            b"imapMetadataPrivate" => Permission::ImapMetadataPrivate,
-            b"pop3Authenticate" => Permission::Pop3Authenticate,
-            b"pop3List" => Permission::Pop3List,
-            b"pop3Uidl" => Permission::Pop3Uidl,
-            b"pop3Stat" => Permission::Pop3Stat,
-            b"pop3Retr" => Permission::Pop3Retr,
-            b"pop3Dele" => Permission::Pop3Dele,
-            b"sieveAuthenticate" => Permission::SieveAuthenticate,
-            b"sieveListScripts" => Permission::SieveListScripts,
-            b"sieveSetActive" => Permission::SieveSetActive,
-            b"sieveGetScript" => Permission::SieveGetScript,
-            b"sievePutScript" => Permission::SievePutScript,
-            b"sieveDeleteScript" => Permission::SieveDeleteScript,
-            b"sieveRenameScript" => Permission::SieveRenameScript,
-            b"sieveCheckScript" => Permission::SieveCheckScript,
-            b"sieveHaveSpace" => Permission::SieveHaveSpace,
-            b"davSyncCollection" => Permission::DavSyncCollection,
-            b"davExpandProperty" => Permission::DavExpandProperty,
-            b"davPrincipalAcl" => Permission::DavPrincipalAcl,
-            b"davPrincipalList" => Permission::DavPrincipalList,
-            b"davPrincipalMatch" => Permission::DavPrincipalMatch,
-            b"davPrincipalSearch" => Permission::DavPrincipalSearch,
-            b"davPrincipalSearchPropSet" => Permission::DavPrincipalSearchPropSet,
-            b"davFilePropFind" => Permission::DavFilePropFind,
-            b"davFilePropPatch" => Permission::DavFilePropPatch,
-            b"davFileGet" => Permission::DavFileGet,
-            b"davFileMkCol" => Permission::DavFileMkCol,
-            b"davFileDelete" => Permission::DavFileDelete,
-            b"davFilePut" => Permission::DavFilePut,
-            b"davFileCopy" => Permission::DavFileCopy,
-            b"davFileMove" => Permission::DavFileMove,
-            b"davFileLock" => Permission::DavFileLock,
-            b"davFileAcl" => Permission::DavFileAcl,
-            b"davCardPropFind" => Permission::DavCardPropFind,
-            b"davCardPropPatch" => Permission::DavCardPropPatch,
-            b"davCardGet" => Permission::DavCardGet,
-            b"davCardMkCol" => Permission::DavCardMkCol,
-            b"davCardDelete" => Permission::DavCardDelete,
-            b"davCardPut" => Permission::DavCardPut,
-            b"davCardCopy" => Permission::DavCardCopy,
-            b"davCardMove" => Permission::DavCardMove,
-            b"davCardLock" => Permission::DavCardLock,
-            b"davCardAcl" => Permission::DavCardAcl,
-            b"davCardQuery" => Permission::DavCardQuery,
-            b"davCardMultiGet" => Permission::DavCardMultiGet,
-            b"davCalPropFind" => Permission::DavCalPropFind,
-            b"davCalPropPatch" => Permission::DavCalPropPatch,
-            b"davCalGet" => Permission::DavCalGet,
-            b"davCalMkCol" => Permission::DavCalMkCol,
-            b"davCalDelete" => Permission::DavCalDelete,
-            b"davCalPut" => Permission::DavCalPut,
-            b"davCalCopy" => Permission::DavCalCopy,
-            b"davCalMove" => Permission::DavCalMove,
-            b"davCalLock" => Permission::DavCalLock,
-            b"davCalAcl" => Permission::DavCalAcl,
-            b"davCalQuery" => Permission::DavCalQuery,
-            b"davCalMultiGet" => Permission::DavCalMultiGet,
-            b"davCalFreeBusyQuery" => Permission::DavCalFreeBusyQuery,
-            b"liveTracing" => Permission::LiveTracing,
-            b"liveMetrics" => Permission::LiveMetrics,
-            b"liveDeliveryTest" => Permission::LiveDeliveryTest,
-            b"scimAccess" => Permission::ScimAccess,
-            b"sysAccountGet" => Permission::SysAccountGet,
-            b"sysAccountCreate" => Permission::SysAccountCreate,
-            b"sysAccountUpdate" => Permission::SysAccountUpdate,
-            b"sysAccountDestroy" => Permission::SysAccountDestroy,
-            b"sysAccountQuery" => Permission::SysAccountQuery,
-            b"sysAccountPasswordGet" => Permission::SysAccountPasswordGet,
-            b"sysAccountPasswordUpdate" => Permission::SysAccountPasswordUpdate,
-            b"sysAccountSettingsGet" => Permission::SysAccountSettingsGet,
-            b"sysAccountSettingsUpdate" => Permission::SysAccountSettingsUpdate,
-            b"sysAcmeProviderGet" => Permission::SysAcmeProviderGet,
-            b"sysAcmeProviderCreate" => Permission::SysAcmeProviderCreate,
-            b"sysAcmeProviderUpdate" => Permission::SysAcmeProviderUpdate,
-            b"sysAcmeProviderDestroy" => Permission::SysAcmeProviderDestroy,
-            b"sysAcmeProviderQuery" => Permission::SysAcmeProviderQuery,
-            b"actionReloadSettings" => Permission::ActionReloadSettings,
-            b"actionReloadTlsCertificates" => Permission::ActionReloadTlsCertificates,
-            b"actionReloadLookupStores" => Permission::ActionReloadLookupStores,
-            b"actionReloadBlockedIps" => Permission::ActionReloadBlockedIps,
-            b"actionUpdateApps" => Permission::ActionUpdateApps,
-            b"actionTroubleshootDmarc" => Permission::ActionTroubleshootDmarc,
-            b"actionClassifySpam" => Permission::ActionClassifySpam,
-            b"actionInvalidateCaches" => Permission::ActionInvalidateCaches,
-            b"actionInvalidateNegativeCaches" => Permission::ActionInvalidateNegativeCaches,
-            b"actionPauseMtaQueue" => Permission::ActionPauseMtaQueue,
-            b"actionResumeMtaQueue" => Permission::ActionResumeMtaQueue,
-            b"sysActionCreate" => Permission::SysActionCreate,
-            b"sysAddressBookGet" => Permission::SysAddressBookGet,
-            b"sysAddressBookUpdate" => Permission::SysAddressBookUpdate,
-            b"sysAiModelGet" => Permission::SysAiModelGet,
-            b"sysAiModelCreate" => Permission::SysAiModelCreate,
-            b"sysAiModelUpdate" => Permission::SysAiModelUpdate,
-            b"sysAiModelDestroy" => Permission::SysAiModelDestroy,
-            b"sysAiModelQuery" => Permission::SysAiModelQuery,
-            b"sysAlertGet" => Permission::SysAlertGet,
-            b"sysAlertCreate" => Permission::SysAlertCreate,
-            b"sysAlertUpdate" => Permission::SysAlertUpdate,
-            b"sysAlertDestroy" => Permission::SysAlertDestroy,
-            b"sysAlertQuery" => Permission::SysAlertQuery,
-            b"sysAllowedIpGet" => Permission::SysAllowedIpGet,
-            b"sysAllowedIpCreate" => Permission::SysAllowedIpCreate,
-            b"sysAllowedIpUpdate" => Permission::SysAllowedIpUpdate,
-            b"sysAllowedIpDestroy" => Permission::SysAllowedIpDestroy,
-            b"sysAllowedIpQuery" => Permission::SysAllowedIpQuery,
-            b"sysApiKeyGet" => Permission::SysApiKeyGet,
-            b"sysApiKeyCreate" => Permission::SysApiKeyCreate,
-            b"sysApiKeyUpdate" => Permission::SysApiKeyUpdate,
-            b"sysApiKeyDestroy" => Permission::SysApiKeyDestroy,
-            b"sysApiKeyQuery" => Permission::SysApiKeyQuery,
-            b"sysAppPasswordGet" => Permission::SysAppPasswordGet,
-            b"sysAppPasswordCreate" => Permission::SysAppPasswordCreate,
-            b"sysAppPasswordUpdate" => Permission::SysAppPasswordUpdate,
-            b"sysAppPasswordDestroy" => Permission::SysAppPasswordDestroy,
-            b"sysAppPasswordQuery" => Permission::SysAppPasswordQuery,
-            b"sysApplicationGet" => Permission::SysApplicationGet,
-            b"sysApplicationCreate" => Permission::SysApplicationCreate,
-            b"sysApplicationUpdate" => Permission::SysApplicationUpdate,
-            b"sysApplicationDestroy" => Permission::SysApplicationDestroy,
-            b"sysApplicationQuery" => Permission::SysApplicationQuery,
-            b"sysArchivedItemGet" => Permission::SysArchivedItemGet,
-            b"sysArchivedItemUpdate" => Permission::SysArchivedItemUpdate,
-            b"sysArchivedItemDestroy" => Permission::SysArchivedItemDestroy,
-            b"sysArchivedItemQuery" => Permission::SysArchivedItemQuery,
-            b"sysArfExternalReportGet" => Permission::SysArfExternalReportGet,
-            b"sysArfExternalReportDestroy" => Permission::SysArfExternalReportDestroy,
-            b"sysArfExternalReportQuery" => Permission::SysArfExternalReportQuery,
-            b"sysAsnGet" => Permission::SysAsnGet,
-            b"sysAsnUpdate" => Permission::SysAsnUpdate,
-            b"sysAuthenticationGet" => Permission::SysAuthenticationGet,
-            b"sysAuthenticationUpdate" => Permission::SysAuthenticationUpdate,
-            b"sysBlobStoreGet" => Permission::SysBlobStoreGet,
-            b"sysBlobStoreUpdate" => Permission::SysBlobStoreUpdate,
-            b"sysBlockedIpGet" => Permission::SysBlockedIpGet,
-            b"sysBlockedIpCreate" => Permission::SysBlockedIpCreate,
-            b"sysBlockedIpUpdate" => Permission::SysBlockedIpUpdate,
-            b"sysBlockedIpDestroy" => Permission::SysBlockedIpDestroy,
-            b"sysBlockedIpQuery" => Permission::SysBlockedIpQuery,
-            b"sysBlockedSenderGet" => Permission::SysBlockedSenderGet,
-            b"sysBlockedSenderCreate" => Permission::SysBlockedSenderCreate,
-            b"sysBlockedSenderDestroy" => Permission::SysBlockedSenderDestroy,
-            b"sysBlockedSenderQuery" => Permission::SysBlockedSenderQuery,
-            b"sysBootstrapGet" => Permission::SysBootstrapGet,
-            b"sysBootstrapUpdate" => Permission::SysBootstrapUpdate,
-            b"sysCacheGet" => Permission::SysCacheGet,
-            b"sysCacheUpdate" => Permission::SysCacheUpdate,
-            b"sysCalendarGet" => Permission::SysCalendarGet,
-            b"sysCalendarUpdate" => Permission::SysCalendarUpdate,
-            b"sysCalendarAlarmGet" => Permission::SysCalendarAlarmGet,
-            b"sysCalendarAlarmUpdate" => Permission::SysCalendarAlarmUpdate,
-            b"sysCalendarSchedulingGet" => Permission::SysCalendarSchedulingGet,
-            b"sysCalendarSchedulingUpdate" => Permission::SysCalendarSchedulingUpdate,
-            b"sysCalendarSettingsGet" => Permission::SysCalendarSettingsGet,
-            b"sysCalendarSettingsUpdate" => Permission::SysCalendarSettingsUpdate,
-            b"sysCertificateGet" => Permission::SysCertificateGet,
-            b"sysCertificateCreate" => Permission::SysCertificateCreate,
-            b"sysCertificateUpdate" => Permission::SysCertificateUpdate,
-            b"sysCertificateDestroy" => Permission::SysCertificateDestroy,
-            b"sysCertificateQuery" => Permission::SysCertificateQuery,
-            b"sysClusterNodeGet" => Permission::SysClusterNodeGet,
-            b"sysClusterNodeQuery" => Permission::SysClusterNodeQuery,
-            b"sysClusterRoleGet" => Permission::SysClusterRoleGet,
-            b"sysClusterRoleCreate" => Permission::SysClusterRoleCreate,
-            b"sysClusterRoleUpdate" => Permission::SysClusterRoleUpdate,
-            b"sysClusterRoleDestroy" => Permission::SysClusterRoleDestroy,
-            b"sysClusterRoleQuery" => Permission::SysClusterRoleQuery,
-            b"sysCoordinatorGet" => Permission::SysCoordinatorGet,
-            b"sysCoordinatorUpdate" => Permission::SysCoordinatorUpdate,
-            b"sysDataRetentionGet" => Permission::SysDataRetentionGet,
-            b"sysDataRetentionUpdate" => Permission::SysDataRetentionUpdate,
-            b"sysDataStoreGet" => Permission::SysDataStoreGet,
-            b"sysDataStoreUpdate" => Permission::SysDataStoreUpdate,
-            b"sysDirectoryGet" => Permission::SysDirectoryGet,
-            b"sysDirectoryCreate" => Permission::SysDirectoryCreate,
-            b"sysDirectoryUpdate" => Permission::SysDirectoryUpdate,
-            b"sysDirectoryDestroy" => Permission::SysDirectoryDestroy,
-            b"sysDirectoryQuery" => Permission::SysDirectoryQuery,
-            b"sysDkimReportSettingsGet" => Permission::SysDkimReportSettingsGet,
-            b"sysDkimReportSettingsUpdate" => Permission::SysDkimReportSettingsUpdate,
-            b"sysDkimSignatureGet" => Permission::SysDkimSignatureGet,
-            b"sysDkimSignatureCreate" => Permission::SysDkimSignatureCreate,
-            b"sysDkimSignatureUpdate" => Permission::SysDkimSignatureUpdate,
-            b"sysDkimSignatureDestroy" => Permission::SysDkimSignatureDestroy,
-            b"sysDkimSignatureQuery" => Permission::SysDkimSignatureQuery,
-            b"sysDmarcExternalReportGet" => Permission::SysDmarcExternalReportGet,
-            b"sysDmarcExternalReportDestroy" => Permission::SysDmarcExternalReportDestroy,
-            b"sysDmarcExternalReportQuery" => Permission::SysDmarcExternalReportQuery,
-            b"sysDmarcInternalReportGet" => Permission::SysDmarcInternalReportGet,
-            b"sysDmarcInternalReportUpdate" => Permission::SysDmarcInternalReportUpdate,
-            b"sysDmarcInternalReportDestroy" => Permission::SysDmarcInternalReportDestroy,
-            b"sysDmarcInternalReportQuery" => Permission::SysDmarcInternalReportQuery,
-            b"sysDmarcReportSettingsGet" => Permission::SysDmarcReportSettingsGet,
-            b"sysDmarcReportSettingsUpdate" => Permission::SysDmarcReportSettingsUpdate,
-            b"sysDnsResolverGet" => Permission::SysDnsResolverGet,
-            b"sysDnsResolverUpdate" => Permission::SysDnsResolverUpdate,
-            b"sysDnsServerGet" => Permission::SysDnsServerGet,
-            b"sysDnsServerCreate" => Permission::SysDnsServerCreate,
-            b"sysDnsServerUpdate" => Permission::SysDnsServerUpdate,
-            b"sysDnsServerDestroy" => Permission::SysDnsServerDestroy,
-            b"sysDnsServerQuery" => Permission::SysDnsServerQuery,
-            b"sysDomainGet" => Permission::SysDomainGet,
-            b"sysDomainCreate" => Permission::SysDomainCreate,
-            b"sysDomainUpdate" => Permission::SysDomainUpdate,
-            b"sysDomainDestroy" => Permission::SysDomainDestroy,
-            b"sysDomainQuery" => Permission::SysDomainQuery,
-            b"sysDsnReportSettingsGet" => Permission::SysDsnReportSettingsGet,
-            b"sysDsnReportSettingsUpdate" => Permission::SysDsnReportSettingsUpdate,
-            b"sysEmailGet" => Permission::SysEmailGet,
-            b"sysEmailUpdate" => Permission::SysEmailUpdate,
-            b"sysEncryptionGet" => Permission::SysEncryptionGet,
-            b"sysEncryptionUpdate" => Permission::SysEncryptionUpdate,
-            b"sysEnterpriseGet" => Permission::SysEnterpriseGet,
-            b"sysEnterpriseUpdate" => Permission::SysEnterpriseUpdate,
-            b"sysEventTracingLevelGet" => Permission::SysEventTracingLevelGet,
-            b"sysEventTracingLevelCreate" => Permission::SysEventTracingLevelCreate,
-            b"sysEventTracingLevelUpdate" => Permission::SysEventTracingLevelUpdate,
-            b"sysEventTracingLevelDestroy" => Permission::SysEventTracingLevelDestroy,
-            b"sysEventTracingLevelQuery" => Permission::SysEventTracingLevelQuery,
-            b"sysExchangeGet" => Permission::SysExchangeGet,
-            b"sysExchangeUpdate" => Permission::SysExchangeUpdate,
-            b"sysExternalPublicKeyGet" => Permission::SysExternalPublicKeyGet,
-            b"sysExternalPublicKeyCreate" => Permission::SysExternalPublicKeyCreate,
-            b"sysExternalPublicKeyUpdate" => Permission::SysExternalPublicKeyUpdate,
-            b"sysExternalPublicKeyDestroy" => Permission::SysExternalPublicKeyDestroy,
-            b"sysExternalPublicKeyQuery" => Permission::SysExternalPublicKeyQuery,
-            b"sysFileStorageGet" => Permission::SysFileStorageGet,
-            b"sysFileStorageUpdate" => Permission::SysFileStorageUpdate,
-            b"sysHttpGet" => Permission::SysHttpGet,
-            b"sysHttpUpdate" => Permission::SysHttpUpdate,
-            b"sysHttpFormGet" => Permission::SysHttpFormGet,
-            b"sysHttpFormUpdate" => Permission::SysHttpFormUpdate,
-            b"sysHttpLookupGet" => Permission::SysHttpLookupGet,
-            b"sysHttpLookupCreate" => Permission::SysHttpLookupCreate,
-            b"sysHttpLookupUpdate" => Permission::SysHttpLookupUpdate,
-            b"sysHttpLookupDestroy" => Permission::SysHttpLookupDestroy,
-            b"sysHttpLookupQuery" => Permission::SysHttpLookupQuery,
-            b"sysImapGet" => Permission::SysImapGet,
-            b"sysImapUpdate" => Permission::SysImapUpdate,
-            b"sysInMemoryStoreGet" => Permission::SysInMemoryStoreGet,
-            b"sysInMemoryStoreUpdate" => Permission::SysInMemoryStoreUpdate,
-            b"sysIndexQueueStatusGet" => Permission::SysIndexQueueStatusGet,
-            b"sysIndexQueueStatusUpdate" => Permission::SysIndexQueueStatusUpdate,
-            b"sysIndexQueueStatusQuery" => Permission::SysIndexQueueStatusQuery,
-            b"sysJmapGet" => Permission::SysJmapGet,
-            b"sysJmapUpdate" => Permission::SysJmapUpdate,
-            b"sysLogGet" => Permission::SysLogGet,
-            b"sysLogQuery" => Permission::SysLogQuery,
-            b"sysMailRuleGet" => Permission::SysMailRuleGet,
-            b"sysMailRuleCreate" => Permission::SysMailRuleCreate,
-            b"sysMailRuleUpdate" => Permission::SysMailRuleUpdate,
-            b"sysMailRuleDestroy" => Permission::SysMailRuleDestroy,
-            b"sysMailRuleQuery" => Permission::SysMailRuleQuery,
-            b"sysMailingListGet" => Permission::SysMailingListGet,
-            b"sysMailingListCreate" => Permission::SysMailingListCreate,
-            b"sysMailingListUpdate" => Permission::SysMailingListUpdate,
-            b"sysMailingListDestroy" => Permission::SysMailingListDestroy,
-            b"sysMailingListQuery" => Permission::SysMailingListQuery,
-            b"sysMaskedEmailGet" => Permission::SysMaskedEmailGet,
-            b"sysMaskedEmailCreate" => Permission::SysMaskedEmailCreate,
-            b"sysMaskedEmailUpdate" => Permission::SysMaskedEmailUpdate,
-            b"sysMaskedEmailDestroy" => Permission::SysMaskedEmailDestroy,
-            b"sysMaskedEmailQuery" => Permission::SysMaskedEmailQuery,
-            b"sysMemoryLookupKeyGet" => Permission::SysMemoryLookupKeyGet,
-            b"sysMemoryLookupKeyCreate" => Permission::SysMemoryLookupKeyCreate,
-            b"sysMemoryLookupKeyUpdate" => Permission::SysMemoryLookupKeyUpdate,
-            b"sysMemoryLookupKeyDestroy" => Permission::SysMemoryLookupKeyDestroy,
-            b"sysMemoryLookupKeyQuery" => Permission::SysMemoryLookupKeyQuery,
-            b"sysMemoryLookupKeyValueGet" => Permission::SysMemoryLookupKeyValueGet,
-            b"sysMemoryLookupKeyValueCreate" => Permission::SysMemoryLookupKeyValueCreate,
-            b"sysMemoryLookupKeyValueUpdate" => Permission::SysMemoryLookupKeyValueUpdate,
-            b"sysMemoryLookupKeyValueDestroy" => Permission::SysMemoryLookupKeyValueDestroy,
-            b"sysMemoryLookupKeyValueQuery" => Permission::SysMemoryLookupKeyValueQuery,
-            b"sysMetadataGet" => Permission::SysMetadataGet,
-            b"sysMetadataUpdate" => Permission::SysMetadataUpdate,
-            b"sysMetricGet" => Permission::SysMetricGet,
-            b"sysMetricQuery" => Permission::SysMetricQuery,
-            b"sysMetricsGet" => Permission::SysMetricsGet,
-            b"sysMetricsUpdate" => Permission::SysMetricsUpdate,
-            b"sysMetricsStoreGet" => Permission::SysMetricsStoreGet,
-            b"sysMetricsStoreUpdate" => Permission::SysMetricsStoreUpdate,
-            b"sysMtaConnectionStrategyGet" => Permission::SysMtaConnectionStrategyGet,
-            b"sysMtaConnectionStrategyCreate" => Permission::SysMtaConnectionStrategyCreate,
-            b"sysMtaConnectionStrategyUpdate" => Permission::SysMtaConnectionStrategyUpdate,
-            b"sysMtaConnectionStrategyDestroy" => Permission::SysMtaConnectionStrategyDestroy,
-            b"sysMtaConnectionStrategyQuery" => Permission::SysMtaConnectionStrategyQuery,
-            b"sysMtaDeliveryScheduleGet" => Permission::SysMtaDeliveryScheduleGet,
-            b"sysMtaDeliveryScheduleCreate" => Permission::SysMtaDeliveryScheduleCreate,
-            b"sysMtaDeliveryScheduleUpdate" => Permission::SysMtaDeliveryScheduleUpdate,
-            b"sysMtaDeliveryScheduleDestroy" => Permission::SysMtaDeliveryScheduleDestroy,
-            b"sysMtaDeliveryScheduleQuery" => Permission::SysMtaDeliveryScheduleQuery,
-            b"sysMtaExtensionsGet" => Permission::SysMtaExtensionsGet,
-            b"sysMtaExtensionsUpdate" => Permission::SysMtaExtensionsUpdate,
-            b"sysMtaHookGet" => Permission::SysMtaHookGet,
-            b"sysMtaHookCreate" => Permission::SysMtaHookCreate,
-            b"sysMtaHookUpdate" => Permission::SysMtaHookUpdate,
-            b"sysMtaHookDestroy" => Permission::SysMtaHookDestroy,
-            b"sysMtaHookQuery" => Permission::SysMtaHookQuery,
-            b"sysMtaInboundSessionGet" => Permission::SysMtaInboundSessionGet,
-            b"sysMtaInboundSessionUpdate" => Permission::SysMtaInboundSessionUpdate,
-            b"sysMtaInboundThrottleGet" => Permission::SysMtaInboundThrottleGet,
-            b"sysMtaInboundThrottleCreate" => Permission::SysMtaInboundThrottleCreate,
-            b"sysMtaInboundThrottleUpdate" => Permission::SysMtaInboundThrottleUpdate,
-            b"sysMtaInboundThrottleDestroy" => Permission::SysMtaInboundThrottleDestroy,
-            b"sysMtaInboundThrottleQuery" => Permission::SysMtaInboundThrottleQuery,
-            b"sysMtaMilterGet" => Permission::SysMtaMilterGet,
-            b"sysMtaMilterCreate" => Permission::SysMtaMilterCreate,
-            b"sysMtaMilterUpdate" => Permission::SysMtaMilterUpdate,
-            b"sysMtaMilterDestroy" => Permission::SysMtaMilterDestroy,
-            b"sysMtaMilterQuery" => Permission::SysMtaMilterQuery,
-            b"sysMtaOutboundStrategyGet" => Permission::SysMtaOutboundStrategyGet,
-            b"sysMtaOutboundStrategyUpdate" => Permission::SysMtaOutboundStrategyUpdate,
-            b"sysMtaOutboundThrottleGet" => Permission::SysMtaOutboundThrottleGet,
-            b"sysMtaOutboundThrottleCreate" => Permission::SysMtaOutboundThrottleCreate,
-            b"sysMtaOutboundThrottleUpdate" => Permission::SysMtaOutboundThrottleUpdate,
-            b"sysMtaOutboundThrottleDestroy" => Permission::SysMtaOutboundThrottleDestroy,
-            b"sysMtaOutboundThrottleQuery" => Permission::SysMtaOutboundThrottleQuery,
-            b"sysMtaQueueQuotaGet" => Permission::SysMtaQueueQuotaGet,
-            b"sysMtaQueueQuotaCreate" => Permission::SysMtaQueueQuotaCreate,
-            b"sysMtaQueueQuotaUpdate" => Permission::SysMtaQueueQuotaUpdate,
-            b"sysMtaQueueQuotaDestroy" => Permission::SysMtaQueueQuotaDestroy,
-            b"sysMtaQueueQuotaQuery" => Permission::SysMtaQueueQuotaQuery,
-            b"sysMtaRouteGet" => Permission::SysMtaRouteGet,
-            b"sysMtaRouteCreate" => Permission::SysMtaRouteCreate,
-            b"sysMtaRouteUpdate" => Permission::SysMtaRouteUpdate,
-            b"sysMtaRouteDestroy" => Permission::SysMtaRouteDestroy,
-            b"sysMtaRouteQuery" => Permission::SysMtaRouteQuery,
-            b"sysMtaStageAuthGet" => Permission::SysMtaStageAuthGet,
-            b"sysMtaStageAuthUpdate" => Permission::SysMtaStageAuthUpdate,
-            b"sysMtaStageConnectGet" => Permission::SysMtaStageConnectGet,
-            b"sysMtaStageConnectUpdate" => Permission::SysMtaStageConnectUpdate,
-            b"sysMtaStageDataGet" => Permission::SysMtaStageDataGet,
-            b"sysMtaStageDataUpdate" => Permission::SysMtaStageDataUpdate,
-            b"sysMtaStageEhloGet" => Permission::SysMtaStageEhloGet,
-            b"sysMtaStageEhloUpdate" => Permission::SysMtaStageEhloUpdate,
-            b"sysMtaStageMailGet" => Permission::SysMtaStageMailGet,
-            b"sysMtaStageMailUpdate" => Permission::SysMtaStageMailUpdate,
-            b"sysMtaStageRcptGet" => Permission::SysMtaStageRcptGet,
-            b"sysMtaStageRcptUpdate" => Permission::SysMtaStageRcptUpdate,
-            b"sysMtaStsGet" => Permission::SysMtaStsGet,
-            b"sysMtaStsUpdate" => Permission::SysMtaStsUpdate,
-            b"sysMtaTlsStrategyGet" => Permission::SysMtaTlsStrategyGet,
-            b"sysMtaTlsStrategyCreate" => Permission::SysMtaTlsStrategyCreate,
-            b"sysMtaTlsStrategyUpdate" => Permission::SysMtaTlsStrategyUpdate,
-            b"sysMtaTlsStrategyDestroy" => Permission::SysMtaTlsStrategyDestroy,
-            b"sysMtaTlsStrategyQuery" => Permission::SysMtaTlsStrategyQuery,
-            b"sysMtaVirtualQueueGet" => Permission::SysMtaVirtualQueueGet,
-            b"sysMtaVirtualQueueCreate" => Permission::SysMtaVirtualQueueCreate,
-            b"sysMtaVirtualQueueUpdate" => Permission::SysMtaVirtualQueueUpdate,
-            b"sysMtaVirtualQueueDestroy" => Permission::SysMtaVirtualQueueDestroy,
-            b"sysMtaVirtualQueueQuery" => Permission::SysMtaVirtualQueueQuery,
-            b"sysNetworkListenerGet" => Permission::SysNetworkListenerGet,
-            b"sysNetworkListenerCreate" => Permission::SysNetworkListenerCreate,
-            b"sysNetworkListenerUpdate" => Permission::SysNetworkListenerUpdate,
-            b"sysNetworkListenerDestroy" => Permission::SysNetworkListenerDestroy,
-            b"sysNetworkListenerQuery" => Permission::SysNetworkListenerQuery,
-            b"sysOAuthClientGet" => Permission::SysOAuthClientGet,
-            b"sysOAuthClientCreate" => Permission::SysOAuthClientCreate,
-            b"sysOAuthClientUpdate" => Permission::SysOAuthClientUpdate,
-            b"sysOAuthClientDestroy" => Permission::SysOAuthClientDestroy,
-            b"sysOAuthClientQuery" => Permission::SysOAuthClientQuery,
-            b"sysOAuthGrantGet" => Permission::SysOAuthGrantGet,
-            b"sysOAuthGrantDestroy" => Permission::SysOAuthGrantDestroy,
-            b"sysOAuthGrantQuery" => Permission::SysOAuthGrantQuery,
-            b"sysOidcProviderGet" => Permission::SysOidcProviderGet,
-            b"sysOidcProviderUpdate" => Permission::SysOidcProviderUpdate,
-            b"sysPasskeyGet" => Permission::SysPasskeyGet,
-            b"sysPasskeyCreate" => Permission::SysPasskeyCreate,
-            b"sysPasskeyUpdate" => Permission::SysPasskeyUpdate,
-            b"sysPasskeyDestroy" => Permission::SysPasskeyDestroy,
-            b"sysPasskeyQuery" => Permission::SysPasskeyQuery,
-            b"sysPublicKeyGet" => Permission::SysPublicKeyGet,
-            b"sysPublicKeyCreate" => Permission::SysPublicKeyCreate,
-            b"sysPublicKeyUpdate" => Permission::SysPublicKeyUpdate,
-            b"sysPublicKeyDestroy" => Permission::SysPublicKeyDestroy,
-            b"sysPublicKeyQuery" => Permission::SysPublicKeyQuery,
-            b"sysQueuedMessageGet" => Permission::SysQueuedMessageGet,
-            b"sysQueuedMessageUpdate" => Permission::SysQueuedMessageUpdate,
-            b"sysQueuedMessageDestroy" => Permission::SysQueuedMessageDestroy,
-            b"sysQueuedMessageQuery" => Permission::SysQueuedMessageQuery,
-            b"sysReportSettingsGet" => Permission::SysReportSettingsGet,
-            b"sysReportSettingsUpdate" => Permission::SysReportSettingsUpdate,
-            b"sysRoleGet" => Permission::SysRoleGet,
-            b"sysRoleCreate" => Permission::SysRoleCreate,
-            b"sysRoleUpdate" => Permission::SysRoleUpdate,
-            b"sysRoleDestroy" => Permission::SysRoleDestroy,
-            b"sysRoleQuery" => Permission::SysRoleQuery,
-            b"sysSafeSenderGet" => Permission::SysSafeSenderGet,
-            b"sysSafeSenderCreate" => Permission::SysSafeSenderCreate,
-            b"sysSafeSenderDestroy" => Permission::SysSafeSenderDestroy,
-            b"sysSafeSenderQuery" => Permission::SysSafeSenderQuery,
-            b"sysSearchGet" => Permission::SysSearchGet,
-            b"sysSearchUpdate" => Permission::SysSearchUpdate,
-            b"sysSearchStoreGet" => Permission::SysSearchStoreGet,
-            b"sysSearchStoreUpdate" => Permission::SysSearchStoreUpdate,
-            b"sysSecurityGet" => Permission::SysSecurityGet,
-            b"sysSecurityUpdate" => Permission::SysSecurityUpdate,
-            b"sysSenderAuthGet" => Permission::SysSenderAuthGet,
-            b"sysSenderAuthUpdate" => Permission::SysSenderAuthUpdate,
-            b"sysSharingGet" => Permission::SysSharingGet,
-            b"sysSharingUpdate" => Permission::SysSharingUpdate,
-            b"sysSieveSystemInterpreterGet" => Permission::SysSieveSystemInterpreterGet,
-            b"sysSieveSystemInterpreterUpdate" => Permission::SysSieveSystemInterpreterUpdate,
-            b"sysSieveSystemScriptGet" => Permission::SysSieveSystemScriptGet,
-            b"sysSieveSystemScriptCreate" => Permission::SysSieveSystemScriptCreate,
-            b"sysSieveSystemScriptUpdate" => Permission::SysSieveSystemScriptUpdate,
-            b"sysSieveSystemScriptDestroy" => Permission::SysSieveSystemScriptDestroy,
-            b"sysSieveSystemScriptQuery" => Permission::SysSieveSystemScriptQuery,
-            b"sysSieveUserInterpreterGet" => Permission::SysSieveUserInterpreterGet,
-            b"sysSieveUserInterpreterUpdate" => Permission::SysSieveUserInterpreterUpdate,
-            b"sysSieveUserScriptGet" => Permission::SysSieveUserScriptGet,
-            b"sysSieveUserScriptCreate" => Permission::SysSieveUserScriptCreate,
-            b"sysSieveUserScriptUpdate" => Permission::SysSieveUserScriptUpdate,
-            b"sysSieveUserScriptDestroy" => Permission::SysSieveUserScriptDestroy,
-            b"sysSieveUserScriptQuery" => Permission::SysSieveUserScriptQuery,
-            b"sysSmimeTrustAnchorGet" => Permission::SysSmimeTrustAnchorGet,
-            b"sysSmimeTrustAnchorCreate" => Permission::SysSmimeTrustAnchorCreate,
-            b"sysSmimeTrustAnchorUpdate" => Permission::SysSmimeTrustAnchorUpdate,
-            b"sysSmimeTrustAnchorDestroy" => Permission::SysSmimeTrustAnchorDestroy,
-            b"sysSmimeTrustAnchorQuery" => Permission::SysSmimeTrustAnchorQuery,
-            b"sysSpamAiGet" => Permission::SysSpamAiGet,
-            b"sysSpamAiUpdate" => Permission::SysSpamAiUpdate,
-            b"sysSpamClassifierGet" => Permission::SysSpamClassifierGet,
-            b"sysSpamClassifierUpdate" => Permission::SysSpamClassifierUpdate,
-            b"sysSpamDnsblServerGet" => Permission::SysSpamDnsblServerGet,
-            b"sysSpamDnsblServerCreate" => Permission::SysSpamDnsblServerCreate,
-            b"sysSpamDnsblServerUpdate" => Permission::SysSpamDnsblServerUpdate,
-            b"sysSpamDnsblServerDestroy" => Permission::SysSpamDnsblServerDestroy,
-            b"sysSpamDnsblServerQuery" => Permission::SysSpamDnsblServerQuery,
-            b"sysSpamDnsblSettingsGet" => Permission::SysSpamDnsblSettingsGet,
-            b"sysSpamDnsblSettingsUpdate" => Permission::SysSpamDnsblSettingsUpdate,
-            b"sysSpamFileExtensionGet" => Permission::SysSpamFileExtensionGet,
-            b"sysSpamFileExtensionCreate" => Permission::SysSpamFileExtensionCreate,
-            b"sysSpamFileExtensionUpdate" => Permission::SysSpamFileExtensionUpdate,
-            b"sysSpamFileExtensionDestroy" => Permission::SysSpamFileExtensionDestroy,
-            b"sysSpamFileExtensionQuery" => Permission::SysSpamFileExtensionQuery,
-            b"sysSpamPyzorGet" => Permission::SysSpamPyzorGet,
-            b"sysSpamPyzorUpdate" => Permission::SysSpamPyzorUpdate,
-            b"sysSpamRuleGet" => Permission::SysSpamRuleGet,
-            b"sysSpamRuleCreate" => Permission::SysSpamRuleCreate,
-            b"sysSpamRuleUpdate" => Permission::SysSpamRuleUpdate,
-            b"sysSpamRuleDestroy" => Permission::SysSpamRuleDestroy,
-            b"sysSpamRuleQuery" => Permission::SysSpamRuleQuery,
-            b"sysSpamSettingsGet" => Permission::SysSpamSettingsGet,
-            b"sysSpamSettingsUpdate" => Permission::SysSpamSettingsUpdate,
-            b"sysSpamTagGet" => Permission::SysSpamTagGet,
-            b"sysSpamTagCreate" => Permission::SysSpamTagCreate,
-            b"sysSpamTagUpdate" => Permission::SysSpamTagUpdate,
-            b"sysSpamTagDestroy" => Permission::SysSpamTagDestroy,
-            b"sysSpamTagQuery" => Permission::SysSpamTagQuery,
-            b"sysSpamTrainingSampleGet" => Permission::SysSpamTrainingSampleGet,
-            b"sysSpamTrainingSampleCreate" => Permission::SysSpamTrainingSampleCreate,
-            b"sysSpamTrainingSampleDestroy" => Permission::SysSpamTrainingSampleDestroy,
-            b"sysSpamTrainingSampleQuery" => Permission::SysSpamTrainingSampleQuery,
-            b"sysSpfReportSettingsGet" => Permission::SysSpfReportSettingsGet,
-            b"sysSpfReportSettingsUpdate" => Permission::SysSpfReportSettingsUpdate,
-            b"sysStoreLookupGet" => Permission::SysStoreLookupGet,
-            b"sysStoreLookupCreate" => Permission::SysStoreLookupCreate,
-            b"sysStoreLookupUpdate" => Permission::SysStoreLookupUpdate,
-            b"sysStoreLookupDestroy" => Permission::SysStoreLookupDestroy,
-            b"sysStoreLookupQuery" => Permission::SysStoreLookupQuery,
-            b"sysSymmetricKeyGet" => Permission::SysSymmetricKeyGet,
-            b"sysSymmetricKeyCreate" => Permission::SysSymmetricKeyCreate,
-            b"sysSymmetricKeyUpdate" => Permission::SysSymmetricKeyUpdate,
-            b"sysSymmetricKeyDestroy" => Permission::SysSymmetricKeyDestroy,
-            b"sysSymmetricKeyQuery" => Permission::SysSymmetricKeyQuery,
-            b"sysSystemSettingsGet" => Permission::SysSystemSettingsGet,
-            b"sysSystemSettingsUpdate" => Permission::SysSystemSettingsUpdate,
-            b"taskCalendarAlarmEmail" => Permission::TaskCalendarAlarmEmail,
-            b"taskCalendarAlarmNotification" => Permission::TaskCalendarAlarmNotification,
-            b"taskCalendarItipMessage" => Permission::TaskCalendarItipMessage,
-            b"taskMergeThreads" => Permission::TaskMergeThreads,
-            b"taskDmarcReport" => Permission::TaskDmarcReport,
-            b"taskTlsReport" => Permission::TaskTlsReport,
-            b"taskRestoreArchivedItem" => Permission::TaskRestoreArchivedItem,
-            b"taskDestroyAccount" => Permission::TaskDestroyAccount,
-            b"taskAccountMaintenance" => Permission::TaskAccountMaintenance,
-            b"taskTenantMaintenance" => Permission::TaskTenantMaintenance,
-            b"taskStoreMaintenance" => Permission::TaskStoreMaintenance,
-            b"taskSpamFilterMaintenance" => Permission::TaskSpamFilterMaintenance,
-            b"taskAcmeRenewal" => Permission::TaskAcmeRenewal,
-            b"taskDkimManagement" => Permission::TaskDkimManagement,
-            b"taskDnsManagement" => Permission::TaskDnsManagement,
-            b"taskShareRevokeCleanup" => Permission::TaskShareRevokeCleanup,
-            b"taskDmarcReportWindow" => Permission::TaskDmarcReportWindow,
-            b"taskTlsReportWindow" => Permission::TaskTlsReportWindow,
-            b"taskExternalPublicKeyMaintenance" => Permission::TaskExternalPublicKeyMaintenance,
-            b"taskBlobRecode" => Permission::TaskBlobRecode,
-            b"sysTaskGet" => Permission::SysTaskGet,
-            b"sysTaskCreate" => Permission::SysTaskCreate,
-            b"sysTaskUpdate" => Permission::SysTaskUpdate,
-            b"sysTaskDestroy" => Permission::SysTaskDestroy,
-            b"sysTaskQuery" => Permission::SysTaskQuery,
-            b"sysTaskManagerGet" => Permission::SysTaskManagerGet,
-            b"sysTaskManagerUpdate" => Permission::SysTaskManagerUpdate,
-            b"sysTenantGet" => Permission::SysTenantGet,
-            b"sysTenantCreate" => Permission::SysTenantCreate,
-            b"sysTenantUpdate" => Permission::SysTenantUpdate,
-            b"sysTenantDestroy" => Permission::SysTenantDestroy,
-            b"sysTenantQuery" => Permission::SysTenantQuery,
-            b"sysTlsExternalReportGet" => Permission::SysTlsExternalReportGet,
-            b"sysTlsExternalReportDestroy" => Permission::SysTlsExternalReportDestroy,
-            b"sysTlsExternalReportQuery" => Permission::SysTlsExternalReportQuery,
-            b"sysTlsInternalReportGet" => Permission::SysTlsInternalReportGet,
-            b"sysTlsInternalReportUpdate" => Permission::SysTlsInternalReportUpdate,
-            b"sysTlsInternalReportDestroy" => Permission::SysTlsInternalReportDestroy,
-            b"sysTlsInternalReportQuery" => Permission::SysTlsInternalReportQuery,
-            b"sysTlsReportSettingsGet" => Permission::SysTlsReportSettingsGet,
-            b"sysTlsReportSettingsUpdate" => Permission::SysTlsReportSettingsUpdate,
-            b"sysTraceGet" => Permission::SysTraceGet,
-            b"sysTraceQuery" => Permission::SysTraceQuery,
-            b"sysTracerGet" => Permission::SysTracerGet,
-            b"sysTracerCreate" => Permission::SysTracerCreate,
-            b"sysTracerUpdate" => Permission::SysTracerUpdate,
-            b"sysTracerDestroy" => Permission::SysTracerDestroy,
-            b"sysTracerQuery" => Permission::SysTracerQuery,
-            b"sysTracingStoreGet" => Permission::SysTracingStoreGet,
-            b"sysTracingStoreUpdate" => Permission::SysTracingStoreUpdate,
-            b"sysWebDavGet" => Permission::SysWebDavGet,
-            b"sysWebDavUpdate" => Permission::SysWebDavUpdate,
-            b"sysWebHookGet" => Permission::SysWebHookGet,
-            b"sysWebHookCreate" => Permission::SysWebHookCreate,
-            b"sysWebHookUpdate" => Permission::SysWebHookUpdate,
-            b"sysWebHookDestroy" => Permission::SysWebHookDestroy,
-            b"sysWebHookQuery" => Permission::SysWebHookQuery,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -10937,12 +9412,6 @@ impl EnumImpl for Permission {
         match self {
             Permission::Authenticate => "authenticate",
             Permission::AuthenticateWithAlias => "authenticateWithAlias",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::InteractAi => "interactAi",
-            // SPDX-SnippetEnd
             Permission::Impersonate => "impersonate",
             Permission::UnlimitedRequests => "unlimitedRequests",
             Permission::UnlimitedUploads => "unlimitedUploads",
@@ -11168,21 +9637,7 @@ impl EnumImpl for Permission {
             Permission::DavCalQuery => "davCalQuery",
             Permission::DavCalMultiGet => "davCalMultiGet",
             Permission::DavCalFreeBusyQuery => "davCalFreeBusyQuery",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::LiveTracing => "liveTracing",
-            #[cfg(feature = "enterprise")]
-            Permission::LiveMetrics => "liveMetrics",
-            // SPDX-SnippetEnd
             Permission::LiveDeliveryTest => "liveDeliveryTest",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::ScimAccess => "scimAccess",
-            // SPDX-SnippetEnd
             Permission::SysAccountGet => "sysAccountGet",
             Permission::SysAccountCreate => "sysAccountCreate",
             Permission::SysAccountUpdate => "sysAccountUpdate",
@@ -11211,30 +9666,6 @@ impl EnumImpl for Permission {
             Permission::SysActionCreate => "sysActionCreate",
             Permission::SysAddressBookGet => "sysAddressBookGet",
             Permission::SysAddressBookUpdate => "sysAddressBookUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysAiModelGet => "sysAiModelGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAiModelCreate => "sysAiModelCreate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAiModelUpdate => "sysAiModelUpdate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAiModelDestroy => "sysAiModelDestroy",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAiModelQuery => "sysAiModelQuery",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAlertGet => "sysAlertGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAlertCreate => "sysAlertCreate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAlertUpdate => "sysAlertUpdate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAlertDestroy => "sysAlertDestroy",
-            #[cfg(feature = "enterprise")]
-            Permission::SysAlertQuery => "sysAlertQuery",
-            // SPDX-SnippetEnd
             Permission::SysAllowedIpGet => "sysAllowedIpGet",
             Permission::SysAllowedIpCreate => "sysAllowedIpCreate",
             Permission::SysAllowedIpUpdate => "sysAllowedIpUpdate",
@@ -11255,18 +9686,6 @@ impl EnumImpl for Permission {
             Permission::SysApplicationUpdate => "sysApplicationUpdate",
             Permission::SysApplicationDestroy => "sysApplicationDestroy",
             Permission::SysApplicationQuery => "sysApplicationQuery",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysArchivedItemGet => "sysArchivedItemGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysArchivedItemUpdate => "sysArchivedItemUpdate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysArchivedItemDestroy => "sysArchivedItemDestroy",
-            #[cfg(feature = "enterprise")]
-            Permission::SysArchivedItemQuery => "sysArchivedItemQuery",
-            // SPDX-SnippetEnd
             Permission::SysArfExternalReportGet => "sysArfExternalReportGet",
             Permission::SysArfExternalReportDestroy => "sysArfExternalReportDestroy",
             Permission::SysArfExternalReportQuery => "sysArfExternalReportQuery",
@@ -11354,14 +9773,6 @@ impl EnumImpl for Permission {
             Permission::SysEmailUpdate => "sysEmailUpdate",
             Permission::SysEncryptionGet => "sysEncryptionGet",
             Permission::SysEncryptionUpdate => "sysEncryptionUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysEnterpriseGet => "sysEnterpriseGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysEnterpriseUpdate => "sysEnterpriseUpdate",
-            // SPDX-SnippetEnd
             Permission::SysEventTracingLevelGet => "sysEventTracingLevelGet",
             Permission::SysEventTracingLevelCreate => "sysEventTracingLevelCreate",
             Permission::SysEventTracingLevelUpdate => "sysEventTracingLevelUpdate",
@@ -11423,24 +9834,8 @@ impl EnumImpl for Permission {
             Permission::SysMemoryLookupKeyValueQuery => "sysMemoryLookupKeyValueQuery",
             Permission::SysMetadataGet => "sysMetadataGet",
             Permission::SysMetadataUpdate => "sysMetadataUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysMetricGet => "sysMetricGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysMetricQuery => "sysMetricQuery",
-            // SPDX-SnippetEnd
             Permission::SysMetricsGet => "sysMetricsGet",
             Permission::SysMetricsUpdate => "sysMetricsUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysMetricsStoreGet => "sysMetricsStoreGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysMetricsStoreUpdate => "sysMetricsStoreUpdate",
-            // SPDX-SnippetEnd
             Permission::SysMtaConnectionStrategyGet => "sysMtaConnectionStrategyGet",
             Permission::SysMtaConnectionStrategyCreate => "sysMtaConnectionStrategyCreate",
             Permission::SysMtaConnectionStrategyUpdate => "sysMtaConnectionStrategyUpdate",
@@ -11580,14 +9975,6 @@ impl EnumImpl for Permission {
             Permission::SysSmimeTrustAnchorUpdate => "sysSmimeTrustAnchorUpdate",
             Permission::SysSmimeTrustAnchorDestroy => "sysSmimeTrustAnchorDestroy",
             Permission::SysSmimeTrustAnchorQuery => "sysSmimeTrustAnchorQuery",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysSpamAiGet => "sysSpamAiGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysSpamAiUpdate => "sysSpamAiUpdate",
-            // SPDX-SnippetEnd
             Permission::SysSpamClassifierGet => "sysSpamClassifierGet",
             Permission::SysSpamClassifierUpdate => "sysSpamClassifierUpdate",
             Permission::SysSpamDnsblServerGet => "sysSpamDnsblServerGet",
@@ -11640,20 +10027,8 @@ impl EnumImpl for Permission {
             Permission::TaskMergeThreads => "taskMergeThreads",
             Permission::TaskDmarcReport => "taskDmarcReport",
             Permission::TaskTlsReport => "taskTlsReport",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::TaskRestoreArchivedItem => "taskRestoreArchivedItem",
-            // SPDX-SnippetEnd
             Permission::TaskDestroyAccount => "taskDestroyAccount",
             Permission::TaskAccountMaintenance => "taskAccountMaintenance",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::TaskTenantMaintenance => "taskTenantMaintenance",
-            // SPDX-SnippetEnd
             Permission::TaskStoreMaintenance => "taskStoreMaintenance",
             Permission::TaskSpamFilterMaintenance => "taskSpamFilterMaintenance",
             Permission::TaskAcmeRenewal => "taskAcmeRenewal",
@@ -11671,20 +10046,6 @@ impl EnumImpl for Permission {
             Permission::SysTaskQuery => "sysTaskQuery",
             Permission::SysTaskManagerGet => "sysTaskManagerGet",
             Permission::SysTaskManagerUpdate => "sysTaskManagerUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysTenantGet => "sysTenantGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTenantCreate => "sysTenantCreate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTenantUpdate => "sysTenantUpdate",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTenantDestroy => "sysTenantDestroy",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTenantQuery => "sysTenantQuery",
-            // SPDX-SnippetEnd
             Permission::SysTlsExternalReportGet => "sysTlsExternalReportGet",
             Permission::SysTlsExternalReportDestroy => "sysTlsExternalReportDestroy",
             Permission::SysTlsExternalReportQuery => "sysTlsExternalReportQuery",
@@ -11694,27 +10055,11 @@ impl EnumImpl for Permission {
             Permission::SysTlsInternalReportQuery => "sysTlsInternalReportQuery",
             Permission::SysTlsReportSettingsGet => "sysTlsReportSettingsGet",
             Permission::SysTlsReportSettingsUpdate => "sysTlsReportSettingsUpdate",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysTraceGet => "sysTraceGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTraceQuery => "sysTraceQuery",
-            // SPDX-SnippetEnd
             Permission::SysTracerGet => "sysTracerGet",
             Permission::SysTracerCreate => "sysTracerCreate",
             Permission::SysTracerUpdate => "sysTracerUpdate",
             Permission::SysTracerDestroy => "sysTracerDestroy",
             Permission::SysTracerQuery => "sysTracerQuery",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            Permission::SysTracingStoreGet => "sysTracingStoreGet",
-            #[cfg(feature = "enterprise")]
-            Permission::SysTracingStoreUpdate => "sysTracingStoreUpdate",
-            // SPDX-SnippetEnd
             Permission::SysWebDavGet => "sysWebDavGet",
             Permission::SysWebDavUpdate => "sysWebDavUpdate",
             Permission::SysWebHookGet => "sysWebHookGet",
@@ -11733,12 +10078,6 @@ impl EnumImpl for Permission {
         match id {
             0 => Some(Permission::Authenticate),
             1 => Some(Permission::AuthenticateWithAlias),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            2 => Some(Permission::InteractAi),
-            // SPDX-SnippetEnd
             3 => Some(Permission::Impersonate),
             4 => Some(Permission::UnlimitedRequests),
             5 => Some(Permission::UnlimitedUploads),
@@ -11954,21 +10293,7 @@ impl EnumImpl for Permission {
             215 => Some(Permission::DavCalQuery),
             216 => Some(Permission::DavCalMultiGet),
             217 => Some(Permission::DavCalFreeBusyQuery),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            218 => Some(Permission::LiveTracing),
-            #[cfg(feature = "enterprise")]
-            219 => Some(Permission::LiveMetrics),
-            // SPDX-SnippetEnd
             220 => Some(Permission::LiveDeliveryTest),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            221 => Some(Permission::ScimAccess),
-            // SPDX-SnippetEnd
             222 => Some(Permission::SysAccountGet),
             223 => Some(Permission::SysAccountCreate),
             224 => Some(Permission::SysAccountUpdate),
@@ -11997,30 +10322,6 @@ impl EnumImpl for Permission {
             247 => Some(Permission::SysActionCreate),
             248 => Some(Permission::SysAddressBookGet),
             249 => Some(Permission::SysAddressBookUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            250 => Some(Permission::SysAiModelGet),
-            #[cfg(feature = "enterprise")]
-            251 => Some(Permission::SysAiModelCreate),
-            #[cfg(feature = "enterprise")]
-            252 => Some(Permission::SysAiModelUpdate),
-            #[cfg(feature = "enterprise")]
-            253 => Some(Permission::SysAiModelDestroy),
-            #[cfg(feature = "enterprise")]
-            254 => Some(Permission::SysAiModelQuery),
-            #[cfg(feature = "enterprise")]
-            255 => Some(Permission::SysAlertGet),
-            #[cfg(feature = "enterprise")]
-            256 => Some(Permission::SysAlertCreate),
-            #[cfg(feature = "enterprise")]
-            257 => Some(Permission::SysAlertUpdate),
-            #[cfg(feature = "enterprise")]
-            258 => Some(Permission::SysAlertDestroy),
-            #[cfg(feature = "enterprise")]
-            259 => Some(Permission::SysAlertQuery),
-            // SPDX-SnippetEnd
             260 => Some(Permission::SysAllowedIpGet),
             261 => Some(Permission::SysAllowedIpCreate),
             262 => Some(Permission::SysAllowedIpUpdate),
@@ -12041,18 +10342,6 @@ impl EnumImpl for Permission {
             277 => Some(Permission::SysApplicationUpdate),
             278 => Some(Permission::SysApplicationDestroy),
             279 => Some(Permission::SysApplicationQuery),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            280 => Some(Permission::SysArchivedItemGet),
-            #[cfg(feature = "enterprise")]
-            281 => Some(Permission::SysArchivedItemUpdate),
-            #[cfg(feature = "enterprise")]
-            282 => Some(Permission::SysArchivedItemDestroy),
-            #[cfg(feature = "enterprise")]
-            283 => Some(Permission::SysArchivedItemQuery),
-            // SPDX-SnippetEnd
             284 => Some(Permission::SysArfExternalReportGet),
             285 => Some(Permission::SysArfExternalReportDestroy),
             286 => Some(Permission::SysArfExternalReportQuery),
@@ -12140,14 +10429,6 @@ impl EnumImpl for Permission {
             362 => Some(Permission::SysEmailUpdate),
             643 => Some(Permission::SysEncryptionGet),
             644 => Some(Permission::SysEncryptionUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            363 => Some(Permission::SysEnterpriseGet),
-            #[cfg(feature = "enterprise")]
-            364 => Some(Permission::SysEnterpriseUpdate),
-            // SPDX-SnippetEnd
             365 => Some(Permission::SysEventTracingLevelGet),
             366 => Some(Permission::SysEventTracingLevelCreate),
             367 => Some(Permission::SysEventTracingLevelUpdate),
@@ -12209,24 +10490,8 @@ impl EnumImpl for Permission {
             411 => Some(Permission::SysMemoryLookupKeyValueQuery),
             412 => Some(Permission::SysMetadataGet),
             413 => Some(Permission::SysMetadataUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            414 => Some(Permission::SysMetricGet),
-            #[cfg(feature = "enterprise")]
-            415 => Some(Permission::SysMetricQuery),
-            // SPDX-SnippetEnd
             416 => Some(Permission::SysMetricsGet),
             417 => Some(Permission::SysMetricsUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            418 => Some(Permission::SysMetricsStoreGet),
-            #[cfg(feature = "enterprise")]
-            419 => Some(Permission::SysMetricsStoreUpdate),
-            // SPDX-SnippetEnd
             420 => Some(Permission::SysMtaConnectionStrategyGet),
             421 => Some(Permission::SysMtaConnectionStrategyCreate),
             422 => Some(Permission::SysMtaConnectionStrategyUpdate),
@@ -12366,14 +10631,6 @@ impl EnumImpl for Permission {
             652 => Some(Permission::SysSmimeTrustAnchorUpdate),
             653 => Some(Permission::SysSmimeTrustAnchorDestroy),
             654 => Some(Permission::SysSmimeTrustAnchorQuery),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            545 => Some(Permission::SysSpamAiGet),
-            #[cfg(feature = "enterprise")]
-            546 => Some(Permission::SysSpamAiUpdate),
-            // SPDX-SnippetEnd
             547 => Some(Permission::SysSpamClassifierGet),
             548 => Some(Permission::SysSpamClassifierUpdate),
             549 => Some(Permission::SysSpamDnsblServerGet),
@@ -12426,20 +10683,8 @@ impl EnumImpl for Permission {
             591 => Some(Permission::TaskMergeThreads),
             592 => Some(Permission::TaskDmarcReport),
             593 => Some(Permission::TaskTlsReport),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            594 => Some(Permission::TaskRestoreArchivedItem),
-            // SPDX-SnippetEnd
             595 => Some(Permission::TaskDestroyAccount),
             596 => Some(Permission::TaskAccountMaintenance),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            597 => Some(Permission::TaskTenantMaintenance),
-            // SPDX-SnippetEnd
             598 => Some(Permission::TaskStoreMaintenance),
             599 => Some(Permission::TaskSpamFilterMaintenance),
             600 => Some(Permission::TaskAcmeRenewal),
@@ -12457,20 +10702,6 @@ impl EnumImpl for Permission {
             610 => Some(Permission::SysTaskQuery),
             611 => Some(Permission::SysTaskManagerGet),
             612 => Some(Permission::SysTaskManagerUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            613 => Some(Permission::SysTenantGet),
-            #[cfg(feature = "enterprise")]
-            614 => Some(Permission::SysTenantCreate),
-            #[cfg(feature = "enterprise")]
-            615 => Some(Permission::SysTenantUpdate),
-            #[cfg(feature = "enterprise")]
-            616 => Some(Permission::SysTenantDestroy),
-            #[cfg(feature = "enterprise")]
-            617 => Some(Permission::SysTenantQuery),
-            // SPDX-SnippetEnd
             618 => Some(Permission::SysTlsExternalReportGet),
             619 => Some(Permission::SysTlsExternalReportDestroy),
             620 => Some(Permission::SysTlsExternalReportQuery),
@@ -12480,27 +10711,11 @@ impl EnumImpl for Permission {
             624 => Some(Permission::SysTlsInternalReportQuery),
             625 => Some(Permission::SysTlsReportSettingsGet),
             626 => Some(Permission::SysTlsReportSettingsUpdate),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            627 => Some(Permission::SysTraceGet),
-            #[cfg(feature = "enterprise")]
-            628 => Some(Permission::SysTraceQuery),
-            // SPDX-SnippetEnd
             629 => Some(Permission::SysTracerGet),
             630 => Some(Permission::SysTracerCreate),
             631 => Some(Permission::SysTracerUpdate),
             632 => Some(Permission::SysTracerDestroy),
             633 => Some(Permission::SysTracerQuery),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            634 => Some(Permission::SysTracingStoreGet),
-            #[cfg(feature = "enterprise")]
-            635 => Some(Permission::SysTracingStoreUpdate),
-            // SPDX-SnippetEnd
             636 => Some(Permission::SysWebDavGet),
             637 => Some(Permission::SysWebDavUpdate),
             638 => Some(Permission::SysWebHookGet),
@@ -12519,12 +10734,6 @@ impl Permission {
     pub const ALL: &[Permission] = &[
         Permission::Authenticate,
         Permission::AuthenticateWithAlias,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::InteractAi,
-        // SPDX-SnippetEnd
         Permission::Impersonate,
         Permission::UnlimitedRequests,
         Permission::UnlimitedUploads,
@@ -12740,21 +10949,7 @@ impl Permission {
         Permission::DavCalQuery,
         Permission::DavCalMultiGet,
         Permission::DavCalFreeBusyQuery,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::LiveTracing,
-        #[cfg(feature = "enterprise")]
-        Permission::LiveMetrics,
-        // SPDX-SnippetEnd
         Permission::LiveDeliveryTest,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::ScimAccess,
-        // SPDX-SnippetEnd
         Permission::SysAccountGet,
         Permission::SysAccountCreate,
         Permission::SysAccountUpdate,
@@ -12783,30 +10978,6 @@ impl Permission {
         Permission::SysActionCreate,
         Permission::SysAddressBookGet,
         Permission::SysAddressBookUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysAiModelGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAiModelCreate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAiModelUpdate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAiModelDestroy,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAiModelQuery,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAlertGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAlertCreate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAlertUpdate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAlertDestroy,
-        #[cfg(feature = "enterprise")]
-        Permission::SysAlertQuery,
-        // SPDX-SnippetEnd
         Permission::SysAllowedIpGet,
         Permission::SysAllowedIpCreate,
         Permission::SysAllowedIpUpdate,
@@ -12827,18 +10998,6 @@ impl Permission {
         Permission::SysApplicationUpdate,
         Permission::SysApplicationDestroy,
         Permission::SysApplicationQuery,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysArchivedItemGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysArchivedItemUpdate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysArchivedItemDestroy,
-        #[cfg(feature = "enterprise")]
-        Permission::SysArchivedItemQuery,
-        // SPDX-SnippetEnd
         Permission::SysArfExternalReportGet,
         Permission::SysArfExternalReportDestroy,
         Permission::SysArfExternalReportQuery,
@@ -12918,14 +11077,6 @@ impl Permission {
         Permission::SysDsnReportSettingsUpdate,
         Permission::SysEmailGet,
         Permission::SysEmailUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysEnterpriseGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysEnterpriseUpdate,
-        // SPDX-SnippetEnd
         Permission::SysEventTracingLevelGet,
         Permission::SysEventTracingLevelCreate,
         Permission::SysEventTracingLevelUpdate,
@@ -12975,24 +11126,8 @@ impl Permission {
         Permission::SysMemoryLookupKeyValueQuery,
         Permission::SysMetadataGet,
         Permission::SysMetadataUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysMetricGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysMetricQuery,
-        // SPDX-SnippetEnd
         Permission::SysMetricsGet,
         Permission::SysMetricsUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysMetricsStoreGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysMetricsStoreUpdate,
-        // SPDX-SnippetEnd
         Permission::SysMtaConnectionStrategyGet,
         Permission::SysMtaConnectionStrategyCreate,
         Permission::SysMtaConnectionStrategyUpdate,
@@ -13118,14 +11253,6 @@ impl Permission {
         Permission::SysSieveUserScriptUpdate,
         Permission::SysSieveUserScriptDestroy,
         Permission::SysSieveUserScriptQuery,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysSpamAiGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysSpamAiUpdate,
-        // SPDX-SnippetEnd
         Permission::SysSpamClassifierGet,
         Permission::SysSpamClassifierUpdate,
         Permission::SysSpamDnsblServerGet,
@@ -13173,20 +11300,8 @@ impl Permission {
         Permission::TaskMergeThreads,
         Permission::TaskDmarcReport,
         Permission::TaskTlsReport,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::TaskRestoreArchivedItem,
-        // SPDX-SnippetEnd
         Permission::TaskDestroyAccount,
         Permission::TaskAccountMaintenance,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::TaskTenantMaintenance,
-        // SPDX-SnippetEnd
         Permission::TaskStoreMaintenance,
         Permission::TaskSpamFilterMaintenance,
         Permission::TaskAcmeRenewal,
@@ -13202,20 +11317,6 @@ impl Permission {
         Permission::SysTaskQuery,
         Permission::SysTaskManagerGet,
         Permission::SysTaskManagerUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysTenantGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTenantCreate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTenantUpdate,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTenantDestroy,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTenantQuery,
-        // SPDX-SnippetEnd
         Permission::SysTlsExternalReportGet,
         Permission::SysTlsExternalReportDestroy,
         Permission::SysTlsExternalReportQuery,
@@ -13225,27 +11326,11 @@ impl Permission {
         Permission::SysTlsInternalReportQuery,
         Permission::SysTlsReportSettingsGet,
         Permission::SysTlsReportSettingsUpdate,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysTraceGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTraceQuery,
-        // SPDX-SnippetEnd
         Permission::SysTracerGet,
         Permission::SysTracerCreate,
         Permission::SysTracerUpdate,
         Permission::SysTracerDestroy,
         Permission::SysTracerQuery,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        Permission::SysTracingStoreGet,
-        #[cfg(feature = "enterprise")]
-        Permission::SysTracingStoreUpdate,
-        // SPDX-SnippetEnd
         Permission::SysWebDavGet,
         Permission::SysWebDavUpdate,
         Permission::SysWebHookGet,
@@ -15427,227 +13512,6 @@ impl<'de> serde::Deserialize<'de> for SmimeCipher {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for SpamAiLearnType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            SpamAiLearnType,
-            b"Disable" => SpamAiLearnType::Disable,
-            b"Enable" => SpamAiLearnType::Enable,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            SpamAiLearnType::Disable => "Disable",
-            SpamAiLearnType::Enable => "Enable",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(SpamAiLearnType::Disable),
-            1 => Some(SpamAiLearnType::Enable),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for SpamAiLearnType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for SpamAiLearnType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for SpamAiMode {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            SpamAiMode,
-            b"Automatic" => SpamAiMode::Automatic,
-            b"Shadow" => SpamAiMode::Shadow,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            SpamAiMode::Automatic => "Automatic",
-            SpamAiMode::Shadow => "Shadow",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(SpamAiMode::Automatic),
-            1 => Some(SpamAiMode::Shadow),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for SpamAiMode {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for SpamAiMode {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for SpamAiType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            SpamAiType,
-            b"Disable" => SpamAiType::Disable,
-            b"Enable" => SpamAiType::Enable,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            SpamAiType::Disable => "Disable",
-            SpamAiType::Enable => "Enable",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(SpamAiType::Disable),
-            1 => Some(SpamAiType::Enable),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 2;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for SpamAiType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for SpamAiType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl EnumImpl for SpamAiWebSearchType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            SpamAiWebSearchType,
-            b"Disable" => SpamAiWebSearchType::Disable,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            SpamAiWebSearchType::Disable => "Disable",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(SpamAiWebSearchType::Disable),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 1;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for SpamAiWebSearchType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for SpamAiWebSearchType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for SpamClassifierModelType {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -16881,35 +14745,6 @@ impl<'de> serde::Deserialize<'de> for TaskStatusType {
 }
 
 impl EnumImpl for TaskStoreMaintenanceType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TaskStoreMaintenanceType,
-            b"reindexAccounts" => TaskStoreMaintenanceType::ReindexAccounts,
-            b"reindexTelemetry" => TaskStoreMaintenanceType::ReindexTelemetry,
-            b"purgeAccounts" => TaskStoreMaintenanceType::PurgeAccounts,
-            b"purgeData" => TaskStoreMaintenanceType::PurgeData,
-            b"purgeBlob" => TaskStoreMaintenanceType::PurgeBlob,
-            b"resetRateLimiters" => TaskStoreMaintenanceType::ResetRateLimiters,
-            b"resetUserQuotas" => TaskStoreMaintenanceType::ResetUserQuotas,
-            b"resetTenantQuotas" => TaskStoreMaintenanceType::ResetTenantQuotas,
-            b"resetBlobQuotas" => TaskStoreMaintenanceType::ResetBlobQuotas,
-            b"removeAuthTokens" => TaskStoreMaintenanceType::RemoveAuthTokens,
-            b"removeLockQueueMessage" => TaskStoreMaintenanceType::RemoveLockQueueMessage,
-            b"removeLockTask" => TaskStoreMaintenanceType::RemoveLockTask,
-            b"removeLockDav" => TaskStoreMaintenanceType::RemoveLockDav,
-            b"removeGreylist" => TaskStoreMaintenanceType::RemoveGreylist,
-            b"backup" => TaskStoreMaintenanceType::Backup,
-            b"repairBlobMirror" => TaskStoreMaintenanceType::RepairBlobMirror,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -16935,23 +14770,11 @@ impl EnumImpl for TaskStoreMaintenanceType {
     fn as_str(&self) -> &'static str {
         match self {
             TaskStoreMaintenanceType::ReindexAccounts => "reindexAccounts",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            TaskStoreMaintenanceType::ReindexTelemetry => "reindexTelemetry",
-            // SPDX-SnippetEnd
             TaskStoreMaintenanceType::PurgeAccounts => "purgeAccounts",
             TaskStoreMaintenanceType::PurgeData => "purgeData",
             TaskStoreMaintenanceType::PurgeBlob => "purgeBlob",
             TaskStoreMaintenanceType::ResetRateLimiters => "resetRateLimiters",
             TaskStoreMaintenanceType::ResetUserQuotas => "resetUserQuotas",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            TaskStoreMaintenanceType::ResetTenantQuotas => "resetTenantQuotas",
-            // SPDX-SnippetEnd
             TaskStoreMaintenanceType::ResetBlobQuotas => "resetBlobQuotas",
             TaskStoreMaintenanceType::RemoveAuthTokens => "removeAuthTokens",
             TaskStoreMaintenanceType::RemoveLockQueueMessage => "removeLockQueueMessage",
@@ -16959,12 +14782,6 @@ impl EnumImpl for TaskStoreMaintenanceType {
             TaskStoreMaintenanceType::RemoveLockDav => "removeLockDav",
             TaskStoreMaintenanceType::RemoveGreylist => "removeGreylist",
             TaskStoreMaintenanceType::Backup => "backup",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            TaskStoreMaintenanceType::RepairBlobMirror => "repairBlobMirror",
-            // SPDX-SnippetEnd
         }
     }
 
@@ -16975,23 +14792,11 @@ impl EnumImpl for TaskStoreMaintenanceType {
     fn from_id(id: u16) -> Option<Self> {
         match id {
             0 => Some(TaskStoreMaintenanceType::ReindexAccounts),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            1 => Some(TaskStoreMaintenanceType::ReindexTelemetry),
-            // SPDX-SnippetEnd
             2 => Some(TaskStoreMaintenanceType::PurgeAccounts),
             3 => Some(TaskStoreMaintenanceType::PurgeData),
             4 => Some(TaskStoreMaintenanceType::PurgeBlob),
             5 => Some(TaskStoreMaintenanceType::ResetRateLimiters),
             6 => Some(TaskStoreMaintenanceType::ResetUserQuotas),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            7 => Some(TaskStoreMaintenanceType::ResetTenantQuotas),
-            // SPDX-SnippetEnd
             8 => Some(TaskStoreMaintenanceType::ResetBlobQuotas),
             9 => Some(TaskStoreMaintenanceType::RemoveAuthTokens),
             10 => Some(TaskStoreMaintenanceType::RemoveLockQueueMessage),
@@ -16999,12 +14804,6 @@ impl EnumImpl for TaskStoreMaintenanceType {
             12 => Some(TaskStoreMaintenanceType::RemoveLockDav),
             13 => Some(TaskStoreMaintenanceType::RemoveGreylist),
             14 => Some(TaskStoreMaintenanceType::Backup),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            15 => Some(TaskStoreMaintenanceType::RepairBlobMirror),
-            // SPDX-SnippetEnd
             _ => None,
         }
     }
@@ -17031,96 +14830,7 @@ impl<'de> serde::Deserialize<'de> for TaskStoreMaintenanceType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for TaskTenantMaintenanceType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TaskTenantMaintenanceType,
-            b"recalculateQuota" => TaskTenantMaintenanceType::RecalculateQuota,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            TaskTenantMaintenanceType::RecalculateQuota => "recalculateQuota",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(TaskTenantMaintenanceType::RecalculateQuota),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 1;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for TaskTenantMaintenanceType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for TaskTenantMaintenanceType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for TaskType {
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TaskType,
-            b"CalendarAlarmEmail" => TaskType::CalendarAlarmEmail,
-            b"CalendarAlarmNotification" => TaskType::CalendarAlarmNotification,
-            b"CalendarItipMessage" => TaskType::CalendarItipMessage,
-            b"MergeThreads" => TaskType::MergeThreads,
-            b"DmarcReport" => TaskType::DmarcReport,
-            b"TlsReport" => TaskType::TlsReport,
-            b"RestoreArchivedItem" => TaskType::RestoreArchivedItem,
-            b"DestroyAccount" => TaskType::DestroyAccount,
-            b"AccountMaintenance" => TaskType::AccountMaintenance,
-            b"TenantMaintenance" => TaskType::TenantMaintenance,
-            b"StoreMaintenance" => TaskType::StoreMaintenance,
-            b"SpamFilterMaintenance" => TaskType::SpamFilterMaintenance,
-            b"AcmeRenewal" => TaskType::AcmeRenewal,
-            b"DkimManagement" => TaskType::DkimManagement,
-            b"DnsManagement" => TaskType::DnsManagement,
-            b"ShareRevokeCleanup" => TaskType::ShareRevokeCleanup,
-            b"DmarcReportWindow" => TaskType::DmarcReportWindow,
-            b"TlsReportWindow" => TaskType::TlsReportWindow,
-            b"ExternalPublicKeyMaintenance" => TaskType::ExternalPublicKeyMaintenance,
-            b"BlobRecode" => TaskType::BlobRecode,
-        }
-        .copied()
-    }
-
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -17156,20 +14866,8 @@ impl EnumImpl for TaskType {
             TaskType::MergeThreads => "MergeThreads",
             TaskType::DmarcReport => "DmarcReport",
             TaskType::TlsReport => "TlsReport",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            TaskType::RestoreArchivedItem => "RestoreArchivedItem",
-            // SPDX-SnippetEnd
             TaskType::DestroyAccount => "DestroyAccount",
             TaskType::AccountMaintenance => "AccountMaintenance",
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            TaskType::TenantMaintenance => "TenantMaintenance",
-            // SPDX-SnippetEnd
             TaskType::StoreMaintenance => "StoreMaintenance",
             TaskType::SpamFilterMaintenance => "SpamFilterMaintenance",
             TaskType::AcmeRenewal => "AcmeRenewal",
@@ -17195,20 +14893,8 @@ impl EnumImpl for TaskType {
             3 => Some(TaskType::MergeThreads),
             4 => Some(TaskType::DmarcReport),
             5 => Some(TaskType::TlsReport),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            6 => Some(TaskType::RestoreArchivedItem),
-            // SPDX-SnippetEnd
             7 => Some(TaskType::DestroyAccount),
             8 => Some(TaskType::AccountMaintenance),
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            9 => Some(TaskType::TenantMaintenance),
-            // SPDX-SnippetEnd
             10 => Some(TaskType::StoreMaintenance),
             11 => Some(TaskType::SpamFilterMaintenance),
             12 => Some(TaskType::AcmeRenewal),
@@ -17234,20 +14920,8 @@ impl TaskType {
         TaskType::MergeThreads,
         TaskType::DmarcReport,
         TaskType::TlsReport,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        TaskType::RestoreArchivedItem,
-        // SPDX-SnippetEnd
         TaskType::DestroyAccount,
         TaskType::AccountMaintenance,
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        TaskType::TenantMaintenance,
-        // SPDX-SnippetEnd
         TaskType::StoreMaintenance,
         TaskType::SpamFilterMaintenance,
         TaskType::AcmeRenewal,
@@ -17280,92 +14954,6 @@ impl<'de> serde::Deserialize<'de> for TaskType {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for TenantStorageQuota {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TenantStorageQuota,
-            b"maxAccounts" => TenantStorageQuota::MaxAccounts,
-            b"maxGroups" => TenantStorageQuota::MaxGroups,
-            b"maxDomains" => TenantStorageQuota::MaxDomains,
-            b"maxMailingLists" => TenantStorageQuota::MaxMailingLists,
-            b"maxRoles" => TenantStorageQuota::MaxRoles,
-            b"maxOauthClients" => TenantStorageQuota::MaxOauthClients,
-            b"maxDkimKeys" => TenantStorageQuota::MaxDkimKeys,
-            b"maxDnsServers" => TenantStorageQuota::MaxDnsServers,
-            b"maxDirectories" => TenantStorageQuota::MaxDirectories,
-            b"maxAcmeProviders" => TenantStorageQuota::MaxAcmeProviders,
-            b"maxDiskQuota" => TenantStorageQuota::MaxDiskQuota,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            TenantStorageQuota::MaxAccounts => "maxAccounts",
-            TenantStorageQuota::MaxGroups => "maxGroups",
-            TenantStorageQuota::MaxDomains => "maxDomains",
-            TenantStorageQuota::MaxMailingLists => "maxMailingLists",
-            TenantStorageQuota::MaxRoles => "maxRoles",
-            TenantStorageQuota::MaxOauthClients => "maxOauthClients",
-            TenantStorageQuota::MaxDkimKeys => "maxDkimKeys",
-            TenantStorageQuota::MaxDnsServers => "maxDnsServers",
-            TenantStorageQuota::MaxDirectories => "maxDirectories",
-            TenantStorageQuota::MaxAcmeProviders => "maxAcmeProviders",
-            TenantStorageQuota::MaxDiskQuota => "maxDiskQuota",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(TenantStorageQuota::MaxAccounts),
-            1 => Some(TenantStorageQuota::MaxGroups),
-            2 => Some(TenantStorageQuota::MaxDomains),
-            3 => Some(TenantStorageQuota::MaxMailingLists),
-            4 => Some(TenantStorageQuota::MaxRoles),
-            5 => Some(TenantStorageQuota::MaxOauthClients),
-            6 => Some(TenantStorageQuota::MaxDkimKeys),
-            7 => Some(TenantStorageQuota::MaxDnsServers),
-            8 => Some(TenantStorageQuota::MaxDirectories),
-            9 => Some(TenantStorageQuota::MaxAcmeProviders),
-            10 => Some(TenantStorageQuota::MaxDiskQuota),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 11;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for TenantStorageQuota {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for TenantStorageQuota {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for TimeZone {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -19587,92 +17175,6 @@ impl<'de> serde::Deserialize<'de> for TlsVersion {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for TraceValueType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TraceValueType,
-            b"String" => TraceValueType::String,
-            b"UnsignedInt" => TraceValueType::UnsignedInt,
-            b"Integer" => TraceValueType::Integer,
-            b"Boolean" => TraceValueType::Boolean,
-            b"Float" => TraceValueType::Float,
-            b"UTCDateTime" => TraceValueType::UTCDateTime,
-            b"Duration" => TraceValueType::Duration,
-            b"IpAddr" => TraceValueType::IpAddr,
-            b"List" => TraceValueType::List,
-            b"Event" => TraceValueType::Event,
-            b"Null" => TraceValueType::Null,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            TraceValueType::String => "String",
-            TraceValueType::UnsignedInt => "UnsignedInt",
-            TraceValueType::Integer => "Integer",
-            TraceValueType::Boolean => "Boolean",
-            TraceValueType::Float => "Float",
-            TraceValueType::UTCDateTime => "UTCDateTime",
-            TraceValueType::Duration => "Duration",
-            TraceValueType::IpAddr => "IpAddr",
-            TraceValueType::List => "List",
-            TraceValueType::Event => "Event",
-            TraceValueType::Null => "Null",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(TraceValueType::String),
-            1 => Some(TraceValueType::UnsignedInt),
-            2 => Some(TraceValueType::Integer),
-            3 => Some(TraceValueType::Boolean),
-            4 => Some(TraceValueType::Float),
-            5 => Some(TraceValueType::UTCDateTime),
-            6 => Some(TraceValueType::Duration),
-            7 => Some(TraceValueType::IpAddr),
-            8 => Some(TraceValueType::List),
-            9 => Some(TraceValueType::Event),
-            10 => Some(TraceValueType::Null),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 11;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for TraceValueType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for TraceValueType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for TracerType {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
@@ -19859,74 +17361,6 @@ impl<'de> serde::Deserialize<'de> for TracingLevelOpt {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-impl EnumImpl for TracingStoreType {
-    fn parse(value: &str) -> Option<Self> {
-        hashify::map! {
-            value.as_bytes(),
-            TracingStoreType,
-            b"Disabled" => TracingStoreType::Disabled,
-            b"Default" => TracingStoreType::Default,
-            b"FoundationDb" => TracingStoreType::FoundationDb,
-            b"PostgreSql" => TracingStoreType::PostgreSql,
-            b"MySql" => TracingStoreType::MySql,
-        }
-        .copied()
-    }
-
-    fn as_str(&self) -> &'static str {
-        match self {
-            TracingStoreType::Disabled => "Disabled",
-            TracingStoreType::Default => "Default",
-            TracingStoreType::FoundationDb => "FoundationDb",
-            TracingStoreType::PostgreSql => "PostgreSql",
-            TracingStoreType::MySql => "MySql",
-        }
-    }
-
-    fn to_id(&self) -> u16 {
-        *self as u16
-    }
-
-    fn from_id(id: u16) -> Option<Self> {
-        match id {
-            0 => Some(TracingStoreType::Disabled),
-            1 => Some(TracingStoreType::Default),
-            2 => Some(TracingStoreType::FoundationDb),
-            3 => Some(TracingStoreType::PostgreSql),
-            4 => Some(TracingStoreType::MySql),
-            _ => None,
-        }
-    }
-
-    const COUNT: usize = 5;
-}
-
-#[cfg(feature = "enterprise")]
-impl serde::Serialize for TracingStoreType {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-#[cfg(feature = "enterprise")]
-impl<'de> serde::Deserialize<'de> for TracingStoreType {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = Cow::<str>::deserialize(deserializer)?;
-        Self::parse(&s).ok_or_else(|| serde::de::Error::unknown_variant(&s, &[]))
-    }
-}
-
-// SPDX-SnippetEnd
 impl EnumImpl for TsigAlgorithm {
     fn parse(value: &str) -> Option<Self> {
         hashify::map! {
