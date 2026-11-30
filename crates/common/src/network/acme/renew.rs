@@ -145,7 +145,10 @@ impl Server {
             ));
         }
         let reuse_key_pem = if reuse_key {
-            match self.acme_certificate_by_domains(&domains).await? {
+            match self
+                .acme_certificate_by_domains(&domains, now() as i64)
+                .await?
+            {
                 Some(certificate) => certificate
                     .private_key
                     .secret()
@@ -285,6 +288,7 @@ impl Server {
     async fn acme_certificate_by_domains(
         &self,
         domains: &[String],
+        now: i64,
     ) -> AcmeResult<Option<Certificate>> {
         let mut wanted = domains.iter().collect::<Vec<_>>();
         wanted.sort();
@@ -300,6 +304,7 @@ impl Server {
             )
             .await?;
 
+        let mut expired = None;
         for id in candidate_ids {
             let Some(certificate) = self.registry().object::<Certificate>(id).await? else {
                 continue;
@@ -309,12 +314,18 @@ impl Server {
                 .iter()
                 .collect::<Vec<_>>();
             sans.sort();
-            if sans == wanted {
+            if sans != wanted {
+                continue;
+            }
+            if certificate.not_valid_after.timestamp() > now {
                 return Ok(Some(certificate));
+            }
+            if expired.is_none() && !matches!(certificate.certificate, PublicText::File(_)) {
+                expired = Some(certificate);
             }
         }
 
-        Ok(None)
+        Ok(expired)
     }
 
     async fn acme_certificate_renewal_due(
@@ -324,7 +335,7 @@ impl Server {
         now: u64,
     ) -> AcmeResult<Option<u64>> {
         let now = now as i64;
-        let Some(certificate) = self.acme_certificate_by_domains(domains).await? else {
+        let Some(certificate) = self.acme_certificate_by_domains(domains, now).await? else {
             return Ok(None);
         };
 

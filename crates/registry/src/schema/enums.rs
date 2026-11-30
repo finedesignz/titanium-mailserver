@@ -52,6 +52,85 @@ pub enum ActionType {
     ResumeMtaQueue = 10,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AiModelType {
+    #[default]
+    OpenAi = 0,
+    Anthropic = 1,
+    Gemini = 2,
+    Ollama = 3,
+    TypeSafe = 4,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AiOpenAiProfile {
+    #[default]
+    OpenAi = 0,
+    Azure = 1,
+    Vllm = 2,
+    LlamaCpp = 3,
+    Generic = 4,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AiReasoning {
+    #[default]
+    Default = 0,
+    Off = 1,
+    Low = 2,
+    Medium = 3,
+    High = 4,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertEmailType {
+    #[default]
+    Disabled = 0,
+    Enabled = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum AlertEventType {
+    #[default]
+    Disabled = 0,
+    Enabled = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum ArchivedItemStatus {
+    #[default]
+    Archived = 0,
+    RequestRestore = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum ArchivedItemType {
+    #[default]
+    Email = 0,
+    FileNode = 1,
+    CalendarEvent = 2,
+    ContactCard = 3,
+    SieveScript = 4,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum ArfAuthFailureType {
@@ -131,15 +210,62 @@ pub enum AzureEnvironment {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
+pub enum BackupTargetType {
+    #[default]
+    Disabled = 0,
+    FileSystem = 1,
+    S3 = 2,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum BackupVerifyMode {
+    #[default]
+    None = 0,
+    Size = 1,
+    Full = 2,
+}
+
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum BlobStoreBaseType {
+    #[default]
+    S3 = 0,
+    Azure = 1,
+    FileSystem = 2,
+    FoundationDb = 3,
+    PostgreSql = 4,
+    MySql = 5,
+}
+
+// SPDX-SnippetEnd
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
 pub enum BlobStoreType {
     #[default]
     Default = 0,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    Sharded = 1,
+    // SPDX-SnippetEnd
     S3 = 2,
     Azure = 3,
     FileSystem = 4,
     FoundationDb = 5,
     PostgreSql = 6,
     MySql = 7,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    Mirrored = 8,
+    // SPDX-SnippetEnd
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -922,11 +1048,31 @@ pub enum HttpLookupFormatType {
     List = 1,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum InMemoryStoreBaseType {
+    #[default]
+    Redis = 0,
+    RedisCluster = 1,
+    RedisSentinel = 2,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum InMemoryStoreType {
     #[default]
     Default = 0,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    Sharded = 1,
+    // SPDX-SnippetEnd
     Redis = 2,
     RedisCluster = 3,
     RedisSentinel = 4,
@@ -955,6 +1101,13 @@ pub enum IndexStatusType {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum IndexType {
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    #[default]
+    Telemetry = 0,
+    // SPDX-SnippetEnd
     #[cfg_attr(not(feature = "enterprise"), default)]
     Email = 1,
     Calendar = 2,
@@ -1389,6 +1542,12 @@ pub enum LookupStoreType {
     PostgreSql = 0,
     MySql = 1,
     Sqlite = 2,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    Sharded = 3,
+    // SPDX-SnippetEnd
     Redis = 4,
     RedisCluster = 5,
     RedisSentinel = 6,
@@ -1522,6 +1681,20 @@ pub enum MetadataDataType {
     FileNode = 7,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum MetricType {
+    #[default]
+    Counter = 0,
+    Gauge = 1,
+    Histogram = 2,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum MetricsOtelType {
@@ -1539,6 +1712,22 @@ pub enum MetricsPrometheusType {
     Enabled = 1,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum MetricsStoreType {
+    #[default]
+    Disabled = 0,
+    Default = 1,
+    FoundationDb = 2,
+    PostgreSql = 3,
+    MySql = 4,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum MilterVersion {
@@ -1635,6 +1824,16 @@ pub enum MtaQueueQuotaKey {
     SenderDomain = 1,
     Rcpt = 2,
     RcptDomain = 3,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum MtaRelayAuthType {
+    #[default]
+    None = 0,
+    Basic = 1,
+    OAuthToken = 2,
+    OAuthClient = 3,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -1795,6 +1994,12 @@ pub enum Permission {
     #[default]
     Authenticate = 0,
     AuthenticateWithAlias = 1,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    InteractAi = 2,
+    // SPDX-SnippetEnd
     Impersonate = 3,
     UnlimitedRequests = 4,
     UnlimitedUploads = 5,
@@ -2010,7 +2215,21 @@ pub enum Permission {
     DavCalQuery = 215,
     DavCalMultiGet = 216,
     DavCalFreeBusyQuery = 217,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    LiveTracing = 218,
+    #[cfg(feature = "enterprise")]
+    LiveMetrics = 219,
+    // SPDX-SnippetEnd
     LiveDeliveryTest = 220,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    ScimAccess = 221,
+    // SPDX-SnippetEnd
     SysAccountGet = 222,
     SysAccountCreate = 223,
     SysAccountUpdate = 224,
@@ -2039,6 +2258,30 @@ pub enum Permission {
     SysActionCreate = 247,
     SysAddressBookGet = 248,
     SysAddressBookUpdate = 249,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysAiModelGet = 250,
+    #[cfg(feature = "enterprise")]
+    SysAiModelCreate = 251,
+    #[cfg(feature = "enterprise")]
+    SysAiModelUpdate = 252,
+    #[cfg(feature = "enterprise")]
+    SysAiModelDestroy = 253,
+    #[cfg(feature = "enterprise")]
+    SysAiModelQuery = 254,
+    #[cfg(feature = "enterprise")]
+    SysAlertGet = 255,
+    #[cfg(feature = "enterprise")]
+    SysAlertCreate = 256,
+    #[cfg(feature = "enterprise")]
+    SysAlertUpdate = 257,
+    #[cfg(feature = "enterprise")]
+    SysAlertDestroy = 258,
+    #[cfg(feature = "enterprise")]
+    SysAlertQuery = 259,
+    // SPDX-SnippetEnd
     SysAllowedIpGet = 260,
     SysAllowedIpCreate = 261,
     SysAllowedIpUpdate = 262,
@@ -2059,6 +2302,18 @@ pub enum Permission {
     SysApplicationUpdate = 277,
     SysApplicationDestroy = 278,
     SysApplicationQuery = 279,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysArchivedItemGet = 280,
+    #[cfg(feature = "enterprise")]
+    SysArchivedItemUpdate = 281,
+    #[cfg(feature = "enterprise")]
+    SysArchivedItemDestroy = 282,
+    #[cfg(feature = "enterprise")]
+    SysArchivedItemQuery = 283,
+    // SPDX-SnippetEnd
     SysArfExternalReportGet = 284,
     SysArfExternalReportDestroy = 285,
     SysArfExternalReportQuery = 286,
@@ -2146,6 +2401,14 @@ pub enum Permission {
     SysEmailUpdate = 362,
     SysEncryptionGet = 643,
     SysEncryptionUpdate = 644,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysEnterpriseGet = 363,
+    #[cfg(feature = "enterprise")]
+    SysEnterpriseUpdate = 364,
+    // SPDX-SnippetEnd
     SysEventTracingLevelGet = 365,
     SysEventTracingLevelCreate = 366,
     SysEventTracingLevelUpdate = 367,
@@ -2207,8 +2470,24 @@ pub enum Permission {
     SysMemoryLookupKeyValueQuery = 411,
     SysMetadataGet = 412,
     SysMetadataUpdate = 413,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysMetricGet = 414,
+    #[cfg(feature = "enterprise")]
+    SysMetricQuery = 415,
+    // SPDX-SnippetEnd
     SysMetricsGet = 416,
     SysMetricsUpdate = 417,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysMetricsStoreGet = 418,
+    #[cfg(feature = "enterprise")]
+    SysMetricsStoreUpdate = 419,
+    // SPDX-SnippetEnd
     SysMtaConnectionStrategyGet = 420,
     SysMtaConnectionStrategyCreate = 421,
     SysMtaConnectionStrategyUpdate = 422,
@@ -2348,6 +2627,14 @@ pub enum Permission {
     SysSmimeTrustAnchorUpdate = 652,
     SysSmimeTrustAnchorDestroy = 653,
     SysSmimeTrustAnchorQuery = 654,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysSpamAiGet = 545,
+    #[cfg(feature = "enterprise")]
+    SysSpamAiUpdate = 546,
+    // SPDX-SnippetEnd
     SysSpamClassifierGet = 547,
     SysSpamClassifierUpdate = 548,
     SysSpamDnsblServerGet = 549,
@@ -2400,8 +2687,20 @@ pub enum Permission {
     TaskMergeThreads = 591,
     TaskDmarcReport = 592,
     TaskTlsReport = 593,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    TaskRestoreArchivedItem = 594,
+    // SPDX-SnippetEnd
     TaskDestroyAccount = 595,
     TaskAccountMaintenance = 596,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    TaskTenantMaintenance = 597,
+    // SPDX-SnippetEnd
     TaskStoreMaintenance = 598,
     TaskSpamFilterMaintenance = 599,
     TaskAcmeRenewal = 600,
@@ -2419,6 +2718,20 @@ pub enum Permission {
     SysTaskQuery = 610,
     SysTaskManagerGet = 611,
     SysTaskManagerUpdate = 612,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysTenantGet = 613,
+    #[cfg(feature = "enterprise")]
+    SysTenantCreate = 614,
+    #[cfg(feature = "enterprise")]
+    SysTenantUpdate = 615,
+    #[cfg(feature = "enterprise")]
+    SysTenantDestroy = 616,
+    #[cfg(feature = "enterprise")]
+    SysTenantQuery = 617,
+    // SPDX-SnippetEnd
     SysTlsExternalReportGet = 618,
     SysTlsExternalReportDestroy = 619,
     SysTlsExternalReportQuery = 620,
@@ -2428,11 +2741,27 @@ pub enum Permission {
     SysTlsInternalReportQuery = 624,
     SysTlsReportSettingsGet = 625,
     SysTlsReportSettingsUpdate = 626,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysTraceGet = 627,
+    #[cfg(feature = "enterprise")]
+    SysTraceQuery = 628,
+    // SPDX-SnippetEnd
     SysTracerGet = 629,
     SysTracerCreate = 630,
     SysTracerUpdate = 631,
     SysTracerDestroy = 632,
     SysTracerQuery = 633,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    SysTracingStoreGet = 634,
+    #[cfg(feature = "enterprise")]
+    SysTracingStoreUpdate = 635,
+    // SPDX-SnippetEnd
     SysWebDavGet = 636,
     SysWebDavUpdate = 637,
     SysWebHookGet = 638,
@@ -2847,6 +3176,45 @@ pub enum SmimeCipher {
     ChaCha20Poly1305 = 6,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum SpamAiLearnType {
+    #[default]
+    Disable = 0,
+    Enable = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum SpamAiMode {
+    #[default]
+    Automatic = 0,
+    Shadow = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum SpamAiType {
+    #[default]
+    Disable = 0,
+    Enable = 1,
+}
+
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum SpamAiWebSearchType {
+    #[default]
+    Disable = 0,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum SpamClassifierModelType {
@@ -3076,19 +3444,50 @@ pub enum TaskStatusType {
 pub enum TaskStoreMaintenanceType {
     #[default]
     ReindexAccounts = 0,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    ReindexTelemetry = 1,
+    // SPDX-SnippetEnd
     PurgeAccounts = 2,
     PurgeData = 3,
     PurgeBlob = 4,
     ResetRateLimiters = 5,
     ResetUserQuotas = 6,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    ResetTenantQuotas = 7,
+    // SPDX-SnippetEnd
     ResetBlobQuotas = 8,
     RemoveAuthTokens = 9,
     RemoveLockQueueMessage = 10,
     RemoveLockTask = 11,
     RemoveLockDav = 12,
     RemoveGreylist = 13,
+    Backup = 14,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    RepairBlobMirror = 15,
+    // SPDX-SnippetEnd
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TaskTenantMaintenanceType {
+    #[default]
+    RecalculateQuota = 0,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum TaskType {
@@ -3099,8 +3498,20 @@ pub enum TaskType {
     MergeThreads = 3,
     DmarcReport = 4,
     TlsReport = 5,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    RestoreArchivedItem = 6,
+    // SPDX-SnippetEnd
     DestroyAccount = 7,
     AccountMaintenance = 8,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    TenantMaintenance = 9,
+    // SPDX-SnippetEnd
     StoreMaintenance = 10,
     SpamFilterMaintenance = 11,
     AcmeRenewal = 12,
@@ -3113,6 +3524,28 @@ pub enum TaskType {
     BlobRecode = 19,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TenantStorageQuota {
+    #[default]
+    MaxAccounts = 0,
+    MaxGroups = 1,
+    MaxDomains = 2,
+    MaxMailingLists = 3,
+    MaxRoles = 4,
+    MaxOauthClients = 5,
+    MaxDkimKeys = 6,
+    MaxDnsServers = 7,
+    MaxDirectories = 8,
+    MaxAcmeProviders = 9,
+    MaxDiskQuota = 10,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum TimeZone {
@@ -3734,6 +4167,22 @@ pub enum TlsCipherSuite {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
+pub enum TlsClientAuthType {
+    #[default]
+    Disabled = 0,
+    Required = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TlsClientSettingsType {
+    #[default]
+    Default = 0,
+    Custom = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
 pub enum TlsPolicyType {
     #[default]
     Tlsa = 0,
@@ -3768,6 +4217,28 @@ pub enum TlsVersion {
     Tls13 = 1,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TraceValueType {
+    #[default]
+    String = 0,
+    UnsignedInt = 1,
+    Integer = 2,
+    Boolean = 3,
+    Float = 4,
+    UTCDateTime = 5,
+    Duration = 6,
+    IpAddr = 7,
+    List = 8,
+    Event = 9,
+    Null = 10,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum TracerType {
@@ -3802,6 +4273,22 @@ pub enum TracingLevelOpt {
     Trace = 5,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TracingStoreType {
+    #[default]
+    Disabled = 0,
+    Default = 1,
+    FoundationDb = 2,
+    PostgreSql = 3,
+    MySql = 4,
+}
+
+// SPDX-SnippetEnd
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
 pub enum TsigAlgorithm {

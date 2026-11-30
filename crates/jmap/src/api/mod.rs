@@ -190,6 +190,7 @@ impl ToRequestError for trc::Error {
                     }
                     err
                 }
+                trc::AuthEvent::Unavailable => RequestError::unavailable(),
                 _ => RequestError::unauthorized(),
             },
             trc::EventType::Security(cause) => match cause {

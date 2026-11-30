@@ -31,7 +31,10 @@ use crate::registry::{
         spam_sample::spam_sample_set,
         symmetric_key::validate_symmetric_key,
         task::task_set,
-        tls::{validate_acme_directory, validate_acme_provider, validate_certificate},
+        tls::{
+            validate_acme_directory, validate_acme_provider, validate_certificate,
+            validate_listener_tls, validate_tls_settings,
+        },
     },
 };
 use common::{
@@ -48,7 +51,7 @@ use jmap_proto::{
     method::set::{SetRequest, SetResponse},
     object::registry::Registry,
     references::resolve::ResolveCreatedReference,
-    request::{IntoValid, MaybeInvalid},
+    request::MaybeInvalid,
 };
 use jmap_tools::{JsonPointer, JsonPointerItem, Key};
 use registry::{
@@ -57,9 +60,9 @@ use registry::{
         enums::Permission,
         prelude::{OBJ_FILTER_ACCOUNT, OBJ_SINGLETON, Object, ObjectInner, ObjectType, Property},
         structs::{
-            Account, Certificate, DkimSignature, DnsServer, Domain, ExternalPublicKey, KeySource,
-            PublicKey, Role, SymmetricKey, Task, TaskExternalPublicKeyMaintenance, TaskStatus,
-            UserAccount,
+            Account, Certificate, Directory, DkimSignature, DnsServer, Domain, ExternalPublicKey,
+            KeySource, MtaRoute, PublicKey, Role, SymmetricKey, Task,
+            TaskExternalPublicKeyMaintenance, TaskStatus, UserAccount,
         },
     },
     types::id::ObjectId,
@@ -77,6 +80,20 @@ use store::{
 use trc::AddContext;
 use types::id::Id;
 use utils::{map::vec_map::VecMap, outbound::OutboundPolicy};
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use crate::registry::mapping::{
+    oauth_client::is_superuser,
+    principal::{tenant_object_quota, validate_tenant_quota},
+};
+#[cfg(feature = "enterprise")]
+use registry::schema::{
+    prelude::OBJ_FILTER_TENANT,
+    structs::{Permissions, Tenant},
+};
+// SPDX-SnippetEnd
 
 pub trait RegistrySet: Sync + Send {
     fn registry_set(
@@ -97,6 +114,14 @@ async fn registry_object_set(
     let object_flags = object_type.flags();
     let is_singleton = (object_flags & OBJ_SINGLETON) != 0;
     let has_account_id = (object_flags & OBJ_FILTER_ACCOUNT) != 0;
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    let is_tenant_filtered = set.is_tenant_filtered;
+    #[cfg(feature = "enterprise")]
+    let can_set_tenant = access_token.tenant_id().is_none();
+    // SPDX-SnippetEnd
     let can_set_account = access_token.has_permission(Permission::Impersonate);
     let is_account_filtered = set.is_account_filtered;
     // Bundle modifications together
@@ -135,6 +160,13 @@ async fn registry_object_set(
             .await
             .caused_by(trc::location!())?
         {
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            let is_tenant_mismatch = is_tenant_filtered
+                && access_token.tenant_id().map(Id::from) != object.inner.member_tenant_id();
+            // SPDX-SnippetEnd
             #[cfg(not(feature = "enterprise"))]
             let is_tenant_mismatch = false;
             if is_tenant_mismatch
@@ -191,6 +223,12 @@ async fn registry_object_set(
             // Patch object
             let ptr = JsonPointer::new(vec![]);
             let patch = JsonPointerPatch::new(&ptr).with_create(true);
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            let patch = patch.with_can_set_tenant(can_set_tenant);
+            // SPDX-SnippetEnd
             match new_object.patch(patch.with_can_set_account(can_set_account), value) {
                 Ok(MaybeUnpatched::Patched) => {}
                 Ok(MaybeUnpatched::Unpatched { property, value }) => {
@@ -206,6 +244,14 @@ async fn registry_object_set(
             }
 
             // Add tenantId for tenant filtered objects
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            if is_tenant_filtered && let Some(tenant_id) = set.access_token.tenant_id() {
+                new_object.inner.set_member_tenant_id(tenant_id.into());
+            }
+            // SPDX-SnippetEnd
 
             // Add accountId
             if has_account_id {
@@ -226,6 +272,12 @@ async fn registry_object_set(
 
                 // Patch object
                 let patch = JsonPointerPatch::new(&ptr).with_create(false);
+                // SPDX-SnippetBegin
+                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+                // SPDX-License-Identifier: LicenseRef-SEL
+                #[cfg(feature = "enterprise")]
+                let patch = patch.with_can_set_tenant(can_set_tenant);
+                // SPDX-SnippetEnd
                 match new_object.patch(patch.with_can_set_account(can_set_account), value) {
                     Ok(MaybeUnpatched::Patched) => {}
                     Ok(MaybeUnpatched::Unpatched { property, value }) => {
@@ -248,8 +300,46 @@ async fn registry_object_set(
 
         // Validate objects
         let mut tasks = Vec::new();
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        let outbound_policy = OutboundPolicy::for_tenant(new_object.inner.member_tenant_id());
+        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         let outbound_policy = OutboundPolicy::Trusted;
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        if outbound_policy == OutboundPolicy::PublicOnly || new_object.inner.account_id().is_some()
+        {
+            let mut errors = Vec::new();
+            new_object.validate_inline_secrets(&mut errors);
+            if !errors.is_empty() {
+                set.failed(
+                    modification,
+                    SetError::new(SetErrorType::ValidationFailed).with_validation_errors(errors),
+                );
+                continue 'outer;
+            }
+        }
+        #[cfg(feature = "enterprise")]
+        if let Some(quota) = tenant_object_quota(&new_object.inner)
+            && let Some(tenant_id) = new_object.inner.member_tenant_id()
+            && match &modification {
+                Modification::Create { .. } => true,
+                Modification::Update { object, .. } => {
+                    object.inner.member_tenant_id() != Some(tenant_id)
+                }
+            }
+            && let Err(err) =
+                validate_tenant_quota(server, Some(tenant_id.document_id()), quota).await?
+        {
+            set.failed(modification, err);
+            continue 'outer;
+        }
+        // SPDX-SnippetEnd
         let result = match &mut new_object.inner {
             ObjectInner::ExternalPublicKey(key) => {
                 let result = server
@@ -318,6 +408,53 @@ async fn registry_object_set(
                 )
                 .await?
             }
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            ObjectInner::Tenant(tenant)
+                if tenant_grants_impersonate(tenant)
+                    && !modification
+                        .as_tenant()
+                        .is_some_and(tenant_grants_impersonate) =>
+            {
+                Err(SetError::invalid_properties()
+                    .with_property(Property::Permissions)
+                    .with_description(
+                        "The impersonate permission is reserved for server administrators",
+                    ))
+            }
+            #[cfg(feature = "enterprise")]
+            ObjectInner::Tenant(tenant) => match &tenant.logo {
+                Some(logo)
+                    if modification
+                        .as_tenant()
+                        .is_none_or(|old| old.logo.as_ref() != Some(logo)) =>
+                {
+                    common::enterprise::logo::LogoSource::parse(logo, OutboundPolicy::PublicOnly)
+                        .map(|_| ObjectResponse::default())
+                        .map_err(|err| {
+                            SetError::invalid_properties()
+                                .with_property(Property::Logo)
+                                .with_description(err.as_str())
+                        })
+                }
+                _ => Ok(ObjectResponse::default()),
+            },
+            #[cfg(feature = "enterprise")]
+            ObjectInner::Directory(directory)
+                if matches!(directory.as_ref(), Directory::Oidc(oidc) if oidc.trusted_provider)
+                    && !is_superuser(access_token) =>
+            {
+                Err(SetError::invalid_properties()
+                    .with_property(Property::TrustedProvider)
+                    .with_description("Only a superuser can save a trusted directory"))
+            }
+            // SPDX-SnippetEnd
+            ObjectInner::Directory(directory) => match directory.as_ref() {
+                Directory::Ldap(ldap) => validate_tls_settings(&ldap.tls_settings).await,
+                _ => Ok(ObjectResponse::default()),
+            },
             ObjectInner::DnsServer(dns) => {
                 validate_dns_server(&set, dns, modification.as_dns_server(), outbound_policy)
                     .await?
@@ -351,6 +488,11 @@ async fn registry_object_set(
             ObjectInner::Certificate(cert) => {
                 validate_certificate(cert, modification.as_certificate()).await?
             }
+            ObjectInner::NetworkListener(listener) => validate_listener_tls(listener).await,
+            ObjectInner::MtaRoute(route) => match route.as_ref() {
+                MtaRoute::Relay(relay) => validate_tls_settings(&relay.tls_settings).await,
+                _ => Ok(ObjectResponse::default()),
+            },
             ObjectInner::SieveUserScript(script) => {
                 validate_sieve_script(
                     set.server,
@@ -525,6 +667,13 @@ async fn registry_object_set(
             .await
             .caused_by(trc::location!())?
             .filter(|object| {
+                // SPDX-SnippetBegin
+                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+                // SPDX-License-Identifier: LicenseRef-SEL
+                #[cfg(feature = "enterprise")]
+                let is_tenant_mismatch = is_tenant_filtered
+                    && access_token.tenant_id().map(Id::from) != object.inner.member_tenant_id();
+                // SPDX-SnippetEnd
                 #[cfg(not(feature = "enterprise"))]
                 let is_tenant_mismatch = false;
                 !(is_tenant_mismatch
@@ -633,6 +782,13 @@ impl RegistrySet for Server {
         let object_flags = object_type.flags();
         let is_singleton = (object_flags & OBJ_SINGLETON) != 0;
         let has_account_id = (object_flags & OBJ_FILTER_ACCOUNT) != 0;
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        let is_tenant_filtered =
+            (object_flags & OBJ_FILTER_TENANT) != 0 && access_token.tenant_id().is_some();
+        // SPDX-SnippetEnd
         let can_set_account = access_token.has_permission(Permission::Impersonate);
         let is_account_filtered = has_account_id && !can_set_account;
 
@@ -643,7 +799,7 @@ impl RegistrySet for Server {
         let create = request.unwrap_create();
 
         // Initial destroy validation for singletons
-        let mut destroy = request.unwrap_destroy().into_valid().collect::<Vec<_>>();
+        let mut destroy = response.collect_will_destroy(request.unwrap_destroy());
         if is_singleton && !destroy.is_empty() {
             response.not_destroyed.extend(
                 destroy
@@ -655,8 +811,15 @@ impl RegistrySet for Server {
         // Update validation for willDestroy
         let update = request
             .unwrap_update()
-            .into_valid()
+            .into_iter()
             .filter_map(|(id, value)| {
+                let id = match id {
+                    MaybeInvalid::Value(id) => id,
+                    invalid => {
+                        response.not_updated.append(invalid, SetError::not_found());
+                        return None;
+                    }
+                };
                 if is_singleton {
                     if id.is_singleton() {
                         Some((id, value))
@@ -680,6 +843,12 @@ impl RegistrySet for Server {
             account_id: request.account_id.document_id(),
             object_type,
             response,
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            is_tenant_filtered,
+            // SPDX-SnippetEnd
             is_account_filtered,
             create,
             update,
@@ -784,12 +953,32 @@ impl RegistrySet for Server {
             | ObjectType::Role
             | ObjectType::Domain
             | ObjectType::MaskedEmail => registry_object_set(set).await,
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            ObjectType::AiModel
+            | ObjectType::Alert
+            | ObjectType::Enterprise
+            | ObjectType::MetricsStore
+            | ObjectType::SpamAi
+            | ObjectType::TracingStore
+            | ObjectType::Tenant => registry_object_set(set).await,
+            // SPDX-SnippetEnd
             ObjectType::ArfExternalReport
             | ObjectType::DmarcExternalReport
             | ObjectType::TlsExternalReport
             | ObjectType::DmarcInternalReport
             | ObjectType::TlsInternalReport => report_set(set).await.map(|set| set.into_response()),
 
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            ObjectType::ArchivedItem => super::mapping::archived_item::archived_item_set(set)
+                .await
+                .map(|set| set.into_response()),
+            // SPDX-SnippetEnd
             ObjectType::SpamTrainingSample => {
                 spam_sample_set(set).await.map(|set| set.into_response())
             }
@@ -836,6 +1025,17 @@ impl RegistrySet for Server {
                 .await
                 .map(|set| set.into_response()),
 
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            ObjectType::Metric | ObjectType::Trace => {
+                set.fail_all_create("Telemetry objects cannot be created");
+                set.fail_all_update("Telemetry objects cannot be modified");
+                set.fail_all_destroy("Telemetry objects cannot be deleted");
+                Ok(set.into_response())
+            }
+            // SPDX-SnippetEnd
             ObjectType::Log | ObjectType::ClusterNode => {
                 set.fail_all_create("Telemetry objects cannot be created");
                 set.fail_all_update("Telemetry objects cannot be modified");
@@ -992,6 +1192,20 @@ impl Modification {
         }
     }
 
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    fn as_tenant(&self) -> Option<&Tenant> {
+        match self {
+            Modification::Create { .. } => None,
+            Modification::Update { object, .. } => match &object.inner {
+                ObjectInner::Tenant(tenant) => Some(tenant),
+                _ => None,
+            },
+        }
+    }
+    // SPDX-SnippetEnd
 
     fn as_dns_server(&self) -> Option<&DnsServer> {
         match self {
@@ -1065,3 +1279,16 @@ pub(crate) fn map_write_error(err: RegistryWriteResult) -> SetError<Property> {
     }
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+fn tenant_grants_impersonate(tenant: &Tenant) -> bool {
+    match &tenant.permissions {
+        Permissions::Merge(list) | Permissions::Replace(list) => {
+            list.enabled_permissions.contains(&Permission::Impersonate)
+        }
+        Permissions::Inherit => false,
+    }
+}
+// SPDX-SnippetEnd
