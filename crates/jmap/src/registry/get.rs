@@ -66,6 +66,7 @@ impl RegistryGet for Server {
         let (ids, not_found_ids) = request.unwrap_ids(self.core.jmap.get_max_objects)?;
         let has_properties = request.properties.is_some();
         let mut get = RegistryGetResponse {
+            access_token,
             server: self,
             account_id: request.account_id.document_id(),
             object_type,

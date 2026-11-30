@@ -26,10 +26,9 @@ impl BlobStore {
     ) -> Result<Self, String> {
         match config {
             structs::BlobSwapStore::Default => {
-                if matches!(configured, BlobStore::Fs(_)) {
-                    Err(NO_FILESYSTEM.to_string())
-                } else {
-                    Ok(configured.clone())
+                match configured {
+                    BlobStore::Fs(_) => Err(NO_FILESYSTEM.to_string()),
+                    _ => Ok(configured.clone()),
                 }
             }
             #[cfg(feature = "foundation")]
