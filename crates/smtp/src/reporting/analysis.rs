@@ -4,14 +4,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
  */
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use ahash::AHashSet;
-#[cfg(feature = "enterprise")]
-use common::psl;
-// SPDX-SnippetEnd
 use common::{Server, network::memory::MemoryClass};
 use compact_str::{CompactString, ToCompactString, format_compact};
 use mail_parser::{Message, MessagePart, PartKind};
@@ -28,12 +20,6 @@ use std::{
 };
 use store::write::{BatchBuilder, now};
 use trc::IncomingReportEvent;
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use types::id::Id;
-// SPDX-SnippetEnd
 
 use crate::reporting::{inbound::LogReport, index::ExternalReportIndex};
 
@@ -324,31 +310,10 @@ impl AnalyzeReport for Server {
                                 from,
                                 to: to.into(),
                                 subject,
-                                // SPDX-SnippetBegin
-                                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                                // SPDX-License-Identifier: LicenseRef-SEL
-                                #[cfg(feature = "enterprise")]
-                                member_tenant_id: None,
-                                // SPDX-SnippetEnd
                                 expires_at: UTCDateTime::from_timestamp(expires as i64),
                                 received_at: UTCDateTime::now(),
                                 report: report.into(),
                             };
-                            // SPDX-SnippetBegin
-                            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                            // SPDX-License-Identifier: LicenseRef-SEL
-                            #[cfg(feature = "enterprise")]
-                            {
-                                report.member_tenant_id = tenant_ids(
-                                    &core,
-                                    report
-                                        .domains()
-                                        .filter_map(psl::domain_str)
-                                        .collect::<AHashSet<_>>(),
-                                )
-                                .await;
-                            }
-                            // SPDX-SnippetEnd
                             report.write_ops(&mut batch, item_id, true);
                         }
                         Format::Tls(report) => {
@@ -357,31 +322,10 @@ impl AnalyzeReport for Server {
                                 from,
                                 to: to.into(),
                                 subject,
-                                // SPDX-SnippetBegin
-                                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                                // SPDX-License-Identifier: LicenseRef-SEL
-                                #[cfg(feature = "enterprise")]
-                                member_tenant_id: None,
-                                // SPDX-SnippetEnd
                                 expires_at: UTCDateTime::from_timestamp(expires as i64),
                                 received_at: UTCDateTime::now(),
                                 report: report.into(),
                             };
-                            // SPDX-SnippetBegin
-                            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                            // SPDX-License-Identifier: LicenseRef-SEL
-                            #[cfg(feature = "enterprise")]
-                            {
-                                report.member_tenant_id = tenant_ids(
-                                    &core,
-                                    report
-                                        .domains()
-                                        .filter_map(psl::domain_str)
-                                        .collect::<AHashSet<_>>(),
-                                )
-                                .await;
-                            }
-                            // SPDX-SnippetEnd
                             report.write_ops(&mut batch, item_id, true);
                         }
                         Format::Arf(report) => {
@@ -390,31 +334,10 @@ impl AnalyzeReport for Server {
                                 from,
                                 to: to.into(),
                                 subject,
-                                // SPDX-SnippetBegin
-                                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                                // SPDX-License-Identifier: LicenseRef-SEL
-                                #[cfg(feature = "enterprise")]
-                                member_tenant_id: None,
-                                // SPDX-SnippetEnd
                                 expires_at: UTCDateTime::from_timestamp(expires as i64),
                                 received_at: UTCDateTime::now(),
                                 report: report.into(),
                             };
-                            // SPDX-SnippetBegin
-                            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                            // SPDX-License-Identifier: LicenseRef-SEL
-                            #[cfg(feature = "enterprise")]
-                            {
-                                report.member_tenant_id = tenant_ids(
-                                    &core,
-                                    report
-                                        .domains()
-                                        .filter_map(psl::domain_str)
-                                        .collect::<AHashSet<_>>(),
-                                )
-                                .await;
-                            }
-                            // SPDX-SnippetEnd
                             report.write_ops(&mut batch, item_id, true);
                         }
                     }
@@ -435,38 +358,6 @@ impl AnalyzeReport for Server {
     }
 }
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-async fn tenant_ids(server: &Server, domains: AHashSet<&str>) -> Option<Id> {
-    let mut tenant_ids = Vec::with_capacity(domains.len());
-    for domain in domains {
-        if let Some(tenant_id) = server
-            .domain(domain)
-            .await
-            .map_err(|err| {
-                trc::error!(
-                    err.caused_by(trc::location!())
-                        .details("Failed to lookup domain")
-                );
-            })
-            .unwrap_or_default()
-            .and_then(|domain| domain.id_tenant)
-            .map(Id::from)
-            && !tenant_ids.contains(&tenant_id)
-        {
-            tenant_ids.push(tenant_id);
-        }
-    }
-
-    if tenant_ids.len() == 1 {
-        tenant_ids.into_iter().next()
-    } else {
-        None
-    }
-}
-// SPDX-SnippetEnd
 
 fn read_capped(
     reader: impl Read,

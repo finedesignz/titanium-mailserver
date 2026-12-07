@@ -1042,12 +1042,6 @@ impl CounterKind {
 pub enum SystemKind {
     SchemaVersion = 0x00,
     NodeId = 0x01,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    BlobMirrorRepair = 0x02,
-    // SPDX-SnippetEnd
 }
 
 impl QueueEvent {

@@ -16,12 +16,6 @@ use types::{
     metadata::MetadataKinds,
 };
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-pub(crate) mod archive;
-// SPDX-SnippetEnd
 pub mod cache;
 pub mod calendar;
 pub mod contact;
@@ -49,14 +43,6 @@ pub enum Disposal {
 impl Disposal {
     #[cfg_attr(not(feature = "enterprise"), allow(unused_variables))]
     pub fn retention(self, server: &Server, collection: Collection) -> Option<Duration> {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if self == Disposal::Archive {
-            return server.deleted_items_retention(collection);
-        }
-        // SPDX-SnippetEnd
         None
     }
 }
