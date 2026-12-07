@@ -5,7 +5,9 @@
  */
 
 use super::{ArchivedFileNode, FileNode};
-use crate::DestroyArchive;
+#[cfg(feature = "enterprise")]
+use crate::archive::{ArchiveExpiry, GroupwareArchive};
+use crate::{DestroyArchive, Disposal};
 use common::{
     Server,
     auth::ChangedBy,
@@ -149,11 +151,13 @@ impl DestroyArchive<Archive<&ArchivedFileNode>> {
             batch,
             path,
             &ContainerCleanup::empty(Collection::FileNode),
+            Disposal::Archive,
         )
         .await
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[cfg_attr(not(feature = "enterprise"), allow(unused_variables))]
     pub async fn delete_with_cleanup(
         self,
         server: &Server,
@@ -163,6 +167,7 @@ impl DestroyArchive<Archive<&ArchivedFileNode>> {
         batch: &mut BatchBuilder,
         path: String,
         cleanup: &ContainerCleanup,
+        disposal: Disposal,
     ) -> trc::Result<()> {
         server
             .release_or_read(
@@ -174,6 +179,7 @@ impl DestroyArchive<Archive<&ArchivedFileNode>> {
                 self.0.inner.metadata_kinds(),
             )
             .await?;
+
 
         // Prepare write batch
         batch
@@ -260,6 +266,7 @@ impl DestroyArchive<Vec<u32>> {
                         node.inner.metadata_kinds(),
                     )
                     .await?;
+
 
                 // Delete record
                 batch

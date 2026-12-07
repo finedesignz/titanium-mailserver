@@ -6,8 +6,8 @@
 
 // This file is auto-generated. Do not edit directly.
 
-pub const TOTAL_EVENT_COUNT: usize = 673;
-pub const TOTAL_METRIC_COUNT: usize = 399;
+pub const TOTAL_EVENT_COUNT: usize = 681;
+pub const TOTAL_METRIC_COUNT: usize = 402;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EventType {
@@ -104,6 +104,7 @@ pub enum AuthEvent {
     Error = 29,
     Warning = 578,
     CredentialExpired = 260,
+    Unavailable = 674,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -332,6 +333,7 @@ pub enum ImapEvent {
     DeleteMailbox = 150,
     RenameMailbox = 169,
     Enable = 151,
+    Compress = 680,
     Expunge = 153,
     Fetch = 154,
     IdleStart = 157,
@@ -862,6 +864,7 @@ pub enum StoreEvent {
     BlobStorePurged = 353,
     BlobStoreRecoded = 669,
     DataStorePurged = 352,
+    DataStoreBackedUp = 673,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1423,4 +1426,5 @@ pub enum Key {
     ResourceUid = 85,
     Script = 86,
     Fingerprint = 96,
+    Subject = 97,
 }

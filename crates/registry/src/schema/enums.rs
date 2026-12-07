@@ -131,6 +131,24 @@ pub enum AzureEnvironment {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 #[repr(u16)]
+pub enum BackupTargetType {
+    #[default]
+    Disabled = 0,
+    FileSystem = 1,
+    S3 = 2,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum BackupVerifyMode {
+    #[default]
+    None = 0,
+    Size = 1,
+    Full = 2,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
 pub enum BlobStoreType {
     #[default]
     Default = 0,
@@ -398,6 +416,15 @@ pub enum DkimRotationStage {
     Pending = 1,
     Retiring = 2,
     Retired = 3,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum DkimRsaKeySize {
+    #[default]
+    Rsa2048 = 0,
+    Rsa3072 = 1,
+    Rsa4096 = 2,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -1635,6 +1662,16 @@ pub enum MtaQueueQuotaKey {
     SenderDomain = 1,
     Rcpt = 2,
     RcptDomain = 3,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum MtaRelayAuthType {
+    #[default]
+    None = 0,
+    Basic = 1,
+    OAuthToken = 2,
+    OAuthClient = 3,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -3087,6 +3124,7 @@ pub enum TaskStoreMaintenanceType {
     RemoveLockTask = 11,
     RemoveLockDav = 12,
     RemoveGreylist = 13,
+    Backup = 14,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -3730,6 +3768,22 @@ pub enum TlsCipherSuite {
     TlsEcdheRsaWithAes256GcmSha384 = 6,
     TlsEcdheRsaWithAes128GcmSha256 = 7,
     TlsEcdheRsaWithChacha20Poly1305Sha256 = 8,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TlsClientAuthType {
+    #[default]
+    Disabled = 0,
+    Required = 1,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum TlsClientSettingsType {
+    #[default]
+    Default = 0,
+    Custom = 1,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

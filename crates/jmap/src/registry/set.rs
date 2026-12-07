@@ -31,7 +31,10 @@ use crate::registry::{
         spam_sample::spam_sample_set,
         symmetric_key::validate_symmetric_key,
         task::task_set,
-        tls::{validate_acme_directory, validate_acme_provider, validate_certificate},
+        tls::{
+            validate_acme_directory, validate_acme_provider, validate_certificate,
+            validate_listener_tls, validate_tls_settings,
+        },
     },
 };
 use common::{
@@ -48,21 +51,21 @@ use jmap_proto::{
     method::set::{SetRequest, SetResponse},
     object::registry::Registry,
     references::resolve::ResolveCreatedReference,
-    request::{IntoValid, MaybeInvalid},
+    request::MaybeInvalid,
 };
 use jmap_tools::{JsonPointer, JsonPointerItem, Key};
 use registry::{
     jmap::{JmapValue, JsonPointerPatch, MaybeUnpatched, RegistryValue},
     schema::{
-        enums::Permission,
+        enums::{DnsRecordType, Permission},
         prelude::{OBJ_FILTER_ACCOUNT, OBJ_SINGLETON, Object, ObjectInner, ObjectType, Property},
         structs::{
-            Account, Certificate, DkimSignature, DnsServer, Domain, ExternalPublicKey, KeySource,
-            PublicKey, Role, SymmetricKey, Task, TaskExternalPublicKeyMaintenance, TaskStatus,
-            UserAccount,
+            Account, Certificate, Directory, DkimSignature, DnsManagement, DnsServer, Domain,
+            ExternalPublicKey, KeySource, MtaRoute, PublicKey, Role, SymmetricKey, Task,
+            TaskDnsManagement, TaskExternalPublicKeyMaintenance, TaskStatus, UserAccount,
         },
     },
-    types::id::ObjectId,
+    types::{id::ObjectId, map::Map},
 };
 use services::task_manager::reconcile::schedule_replacing;
 use services::task_manager::tasks::rebuild_shares::RevokeAccountGrants;
@@ -170,6 +173,7 @@ async fn registry_object_set(
     // Process modifications
     let mut cache_invalidator = CacheInvalidationBuilder::default();
     let mut resource_delegates = Vec::new();
+    let mut republish_mx = false;
     'outer: for (modification, mut value, mut new_object) in modifications {
         // Initial validations
         let is_create = matches!(modification, Modification::Create { .. });
@@ -318,6 +322,10 @@ async fn registry_object_set(
                 )
                 .await?
             }
+            ObjectInner::Directory(directory) => match directory.as_ref() {
+                Directory::Ldap(ldap) => validate_tls_settings(&ldap.tls_settings).await,
+                _ => Ok(ObjectResponse::default()),
+            },
             ObjectInner::DnsServer(dns) => {
                 validate_dns_server(&set, dns, modification.as_dns_server(), outbound_policy)
                     .await?
@@ -351,6 +359,11 @@ async fn registry_object_set(
             ObjectInner::Certificate(cert) => {
                 validate_certificate(cert, modification.as_certificate()).await?
             }
+            ObjectInner::NetworkListener(listener) => validate_listener_tls(listener).await,
+            ObjectInner::MtaRoute(route) => match route.as_ref() {
+                MtaRoute::Relay(relay) => validate_tls_settings(&relay.tls_settings).await,
+                _ => Ok(ObjectResponse::default()),
+            },
             ObjectInner::SieveUserScript(script) => {
                 validate_sieve_script(
                     set.server,
@@ -444,6 +457,12 @@ async fn registry_object_set(
         let object_id = match (modification, result) {
             (Modification::Update { id, object }, RegistryWriteResult::Success(_)) => {
                 cache_invalidator.process_update(id, &object, &new_object);
+                if let (ObjectInner::SystemSettings(old), ObjectInner::SystemSettings(new)) =
+                    (&object.inner, &new_object.inner)
+                    && old.mail_exchangers != new.mail_exchangers
+                {
+                    republish_mx = true;
+                }
                 if let ObjectInner::Account(updated) = &new_object.inner
                     && let Some(delegates) = ResourceDelegates::reconcile(id, updated)
                 {
@@ -588,6 +607,10 @@ async fn registry_object_set(
     // Finalize cache invalidation
     server.invalidate_caches(cache_invalidator).await?;
 
+    if republish_mx && let Err(err) = schedule_mx_republish(server).await {
+        trc::error!(err.details("Failed to schedule MX DNS republish"));
+    }
+
     for delegates in &resource_delegates {
         if let Err(err) = apply_resource_delegates(server, access_token, delegates).await {
             trc::error!(
@@ -599,6 +622,43 @@ async fn registry_object_set(
     }
 
     Ok(set.into_response())
+}
+
+async fn schedule_mx_republish(server: &Server) -> trc::Result<()> {
+    let domains = server
+        .registry()
+        .list::<Domain>()
+        .await
+        .caused_by(trc::location!())?;
+    let mut batch = BatchBuilder::new();
+    for domain in domains {
+        let DnsManagement::Automatic(props) = &domain.object.dns_management else {
+            continue;
+        };
+        let update_records = [DnsRecordType::Mx, DnsRecordType::Spf, DnsRecordType::Tlsa]
+            .into_iter()
+            .filter(|record| props.publish_records.contains(record))
+            .collect::<Vec<_>>();
+        if update_records.is_empty() {
+            continue;
+        }
+        schedule_replacing(
+            server,
+            &mut batch,
+            Task::DnsManagement(TaskDnsManagement {
+                domain_id: domain.id.id(),
+                update_records: Map::new(update_records),
+                on_success_renew_certificate: false,
+                status: TaskStatus::now(),
+            }),
+        )
+        .await?;
+        batch.commit_point();
+    }
+    if !batch.is_empty() {
+        server.commit_batch(batch).await?;
+    }
+    Ok(())
 }
 
 #[allow(clippy::large_enum_variant)]
@@ -643,7 +703,7 @@ impl RegistrySet for Server {
         let create = request.unwrap_create();
 
         // Initial destroy validation for singletons
-        let mut destroy = request.unwrap_destroy().into_valid().collect::<Vec<_>>();
+        let mut destroy = response.collect_will_destroy(request.unwrap_destroy());
         if is_singleton && !destroy.is_empty() {
             response.not_destroyed.extend(
                 destroy
@@ -655,8 +715,15 @@ impl RegistrySet for Server {
         // Update validation for willDestroy
         let update = request
             .unwrap_update()
-            .into_valid()
+            .into_iter()
             .filter_map(|(id, value)| {
+                let id = match id {
+                    MaybeInvalid::Value(id) => id,
+                    invalid => {
+                        response.not_updated.append(invalid, SetError::not_found());
+                        return None;
+                    }
+                };
                 if is_singleton {
                     if id.is_singleton() {
                         Some((id, value))

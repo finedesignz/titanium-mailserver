@@ -49,6 +49,7 @@ pub mod tls;
 
 pub(crate) struct RegistryGetResponse<'x> {
     pub server: &'x Server,
+    pub access_token: &'x AccessToken,
     pub account_id: u32,
     pub ids: Option<Vec<Id>>,
     pub properties: AHashSet<Property>,

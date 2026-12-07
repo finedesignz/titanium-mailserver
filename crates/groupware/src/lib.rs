@@ -7,10 +7,10 @@
 #![warn(clippy::large_futures)]
 
 use calcard::common::timezone::Tz;
-use common::GroupwareResources;
 pub use common::storage::dav::RFC_3986;
+use common::{GroupwareResources, Server};
 use percent_encoding::percent_decode_str;
-use std::borrow::Cow;
+use std::{borrow::Cow, time::Duration};
 use types::{
     collection::{Collection, SyncCollection},
     metadata::MetadataKinds,
@@ -32,6 +32,19 @@ pub enum DavResourceName {
     File,
     Principal,
     Scheduling,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Disposal {
+    Archive,
+    Discard,
+}
+
+impl Disposal {
+    #[cfg_attr(not(feature = "enterprise"), allow(unused_variables))]
+    pub fn retention(self, server: &Server, collection: Collection) -> Option<Duration> {
+        None
+    }
 }
 
 pub struct SizeWriter(usize);

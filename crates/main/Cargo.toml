@@ -7,7 +7,7 @@ homepage = "https://stalw.art"
 keywords = ["imap", "jmap", "smtp", "email", "mail", "webdav", "server"]
 categories = ["email"]
 license = "AGPL-3.0-only"
-version = "1.2.1"
+version = "1.2.3"
 edition = "2024"
 
 [[bin]]
@@ -37,7 +37,7 @@ utils = { path = "../utils" }
 registry = { path = "../registry" }
 http_proto = { path = "../http-proto" }
 tokio = { version = "1.54", features = ["full"] }
-rustls = { version = "0.23.46", default-features = false, features = ["std", "aws_lc_rs", "tls12"] }
+rustls = { version = "0.23.46", default-features = false, features = ["std", "aws_lc_rs", "tls12", "prefer-post-quantum"] }
 
 [target.'cfg(all(target_arch = "x86_64", any(target_os = "linux", target_os = "freebsd")))'.dependencies]
 libc = "0.2.191"
