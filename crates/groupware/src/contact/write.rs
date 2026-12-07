@@ -5,9 +5,17 @@
  */
 
 use super::{ArchivedContactCard, ArchivedContactCardContent, ContactCard, ContactCardContent};
-use crate::DestroyArchive;
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use crate::SizeWriter;
+// SPDX-SnippetEnd
+use crate::{DestroyArchive, cache::GroupwareCache};
 use calcard::vcard::{VCard, VCardProperty, VCardValue};
-use common::{DavName, GroupwareResources, Server, auth::AccessToken};
+use common::{
+    DavName, GroupwareResources, Server, auth::AccessToken, storage::create_lock::CreateLock,
+};
 use registry::schema::enums::StorageQuota;
 use store::{
     ValueKey,
@@ -108,7 +116,23 @@ impl CardWriter<'_> {
         })
     }
 
-    pub async fn update(
+    pub async fn update(&self, stored: StoredCard, vcard: VCard) -> CardWriteResult<WrittenCard> {
+        let lock = match vcard.uid().filter(|uid| !uid.is_empty()) {
+            Some(uid) if stored.content()?.inner.card.uid().is_none_or(str::is_empty) => {
+                CreateLock::uid(self.account_id, Collection::ContactCard, uid)
+            }
+            _ => return self.update_locked(stored, vcard).await,
+        };
+        let locks = self
+            .server
+            .acquire_create_locks([lock].into_iter().collect())
+            .await?;
+        let result = self.update_locked(stored, vcard).await;
+        self.server.release_create_locks(locks).await;
+        result
+    }
+
+    async fn update_locked(
         &self,
         stored: StoredCard,
         mut vcard: VCard,
@@ -126,8 +150,16 @@ impl CardWriter<'_> {
             (Some(stored_uid), Some(uid)) if is_same_uid(stored_uid, uid) => {
                 (stored_uid != uid).then_some(stored_uid)
             }
+            (None, None) => None,
             (None, uid) => {
-                assert_unique_uid(self.resources, stored.addressbook_id, uid)?;
+                let current = server
+                    .fetch_locked_groupware_resources(
+                        self.access_token.account_id(),
+                        account_id,
+                        SyncCollection::AddressBook,
+                    )
+                    .await?;
+                assert_unique_uid(&current, stored.addressbook_id, uid)?;
                 None
             }
             _ => {
@@ -153,6 +185,20 @@ impl CardWriter<'_> {
         let new_content = ContactCardContent { card: vcard };
 
         let account = server.account(account_id).await?;
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        let extra_bytes =
+            (SizeWriter::vcard(&new_content.card, server.core.groupware.vcard_version) as u64)
+                .saturating_sub(u32::from(card.inner.size) as u64);
+        #[cfg(feature = "enterprise")]
+        if extra_bytes > 0 {
+            server
+                .has_available_tenant_quota(&account, extra_bytes)
+                .await?;
+        }
+        // SPDX-SnippetEnd
 
         let mut batch = BatchBuilder::new();
         batch.with_account_id(account_id);
@@ -190,17 +236,55 @@ impl CardWriter<'_> {
     }
 
     pub async fn create(&self, new: NewCard, input: CardCreate) -> CardWriteResult<WrittenCard> {
+        let Some(uid) = input.vcard.uid() else {
+            return self.create_locked(new, input).await;
+        };
+        let lock = CreateLock::uid(self.account_id, Collection::ContactCard, uid);
+        let locks = self
+            .server
+            .acquire_create_locks([lock].into_iter().collect())
+            .await?;
+        let result = self.create_locked(new, input).await;
+        self.server.release_create_locks(locks).await;
+        result
+    }
+
+    async fn create_locked(&self, new: NewCard, input: CardCreate) -> CardWriteResult<WrittenCard> {
         let server = self.server;
         let account_id = self.account_id;
         let resources = self.resources;
 
-        assert_unique_uid(resources, new.addressbook_id, input.vcard.uid())?;
+        if let Some(uid) = input.vcard.uid() {
+            let current = server
+                .fetch_locked_groupware_resources(
+                    self.access_token.account_id(),
+                    account_id,
+                    SyncCollection::AddressBook,
+                )
+                .await?;
+            assert_unique_uid(&current, new.addressbook_id, Some(uid))?;
+        }
 
         let account = server.account(account_id).await?;
         server.assert_object_quota(&account, StorageQuota::MaxContactCards, 1, || {
             resources.resources.count(false)
         })?;
 
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        {
+            let size = input.size.unwrap_or_else(|| {
+                SizeWriter::vcard(&input.vcard, server.core.groupware.vcard_version)
+            });
+            if size != 0 {
+                server
+                    .has_available_tenant_quota(&account, size as u64)
+                    .await?;
+            }
+        }
+        // SPDX-SnippetEnd
 
         let card = ContactCard {
             names: vec![DavName {

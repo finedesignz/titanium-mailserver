@@ -6,8 +6,8 @@
 
 // This file is auto-generated. Do not edit directly.
 
-pub const TOTAL_EVENT_COUNT: usize = 673;
-pub const TOTAL_METRIC_COUNT: usize = 399;
+pub const TOTAL_EVENT_COUNT: usize = 681;
+pub const TOTAL_METRIC_COUNT: usize = 402;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EventType {
@@ -104,6 +104,7 @@ pub enum AuthEvent {
     Error = 29,
     Warning = 578,
     CredentialExpired = 260,
+    Unavailable = 674,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -332,6 +333,7 @@ pub enum ImapEvent {
     DeleteMailbox = 150,
     RenameMailbox = 169,
     Enable = 151,
+    Compress = 680,
     Expunge = 153,
     Fetch = 154,
     IdleStart = 157,
@@ -862,6 +864,21 @@ pub enum StoreEvent {
     BlobStorePurged = 353,
     BlobStoreRecoded = 669,
     DataStorePurged = 352,
+    DataStoreBackedUp = 673,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    BlobMirrorDown = 675,
+    #[cfg(feature = "enterprise")]
+    BlobMirrorUp = 676,
+    #[cfg(feature = "enterprise")]
+    BlobMirrorTimeout = 677,
+    #[cfg(feature = "enterprise")]
+    BlobMirrorRepair = 678,
+    #[cfg(feature = "enterprise")]
+    BlobMirrorLost = 679,
+    // SPDX-SnippetEnd
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1312,6 +1329,16 @@ pub enum MetricType {
     StoreBlobRead = 309,
     StoreBlobWrite = 310,
     StoreBlobDelete = 311,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    StoreBlobMirrorDown = 399,
+    #[cfg(feature = "enterprise")]
+    StoreBlobMirrorTimeout = 400,
+    #[cfg(feature = "enterprise")]
+    StoreBlobMirrorLost = 401,
+    // SPDX-SnippetEnd
     TaskManagerPending = 363,
     TaskManagerDue = 364,
     TaskManagerTaskFailed = 361,
@@ -1423,4 +1450,5 @@ pub enum Key {
     ResourceUid = 85,
     Script = 86,
     Fingerprint = 96,
+    Subject = 97,
 }
