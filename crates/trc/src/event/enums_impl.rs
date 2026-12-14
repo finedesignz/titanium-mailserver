@@ -47,6 +47,7 @@ impl EventType {
             b"auth.error" => EventType::Auth(AuthEvent::Error),
             b"auth.warning" => EventType::Auth(AuthEvent::Warning),
             b"auth.credential-expired" => EventType::Auth(AuthEvent::CredentialExpired),
+            b"auth.unavailable" => EventType::Auth(AuthEvent::Unavailable),
             b"cache.miss" => EventType::Cache(CacheEvent::Miss),
             b"cache.hit" => EventType::Cache(CacheEvent::Hit),
             b"cache.stale" => EventType::Cache(CacheEvent::Stale),
@@ -210,6 +211,7 @@ impl EventType {
             b"imap.delete-mailbox" => EventType::Imap(ImapEvent::DeleteMailbox),
             b"imap.rename-mailbox" => EventType::Imap(ImapEvent::RenameMailbox),
             b"imap.enable" => EventType::Imap(ImapEvent::Enable),
+            b"imap.compress" => EventType::Imap(ImapEvent::Compress),
             b"imap.expunge" => EventType::Imap(ImapEvent::Expunge),
             b"imap.fetch" => EventType::Imap(ImapEvent::Fetch),
             b"imap.idle-start" => EventType::Imap(ImapEvent::IdleStart),
@@ -615,6 +617,7 @@ impl EventType {
             b"store.blob-store-purged" => EventType::Store(StoreEvent::BlobStorePurged),
             b"store.blob-store-recoded" => EventType::Store(StoreEvent::BlobStoreRecoded),
             b"store.data-store-purged" => EventType::Store(StoreEvent::DataStorePurged),
+            b"store.data-store-backed-up" => EventType::Store(StoreEvent::DataStoreBackedUp),
             b"task-manager.task-acquired" => EventType::TaskManager(TaskManagerEvent::TaskAcquired),
             b"task-manager.task-queued" => EventType::TaskManager(TaskManagerEvent::TaskQueued),
             b"task-manager.task-scheduled" => EventType::TaskManager(TaskManagerEvent::TaskScheduled),
@@ -703,6 +706,7 @@ impl EventType {
             EventType::Auth(AuthEvent::Error) => "auth.error",
             EventType::Auth(AuthEvent::Warning) => "auth.warning",
             EventType::Auth(AuthEvent::CredentialExpired) => "auth.credential-expired",
+            EventType::Auth(AuthEvent::Unavailable) => "auth.unavailable",
             EventType::Cache(CacheEvent::Miss) => "cache.miss",
             EventType::Cache(CacheEvent::Hit) => "cache.hit",
             EventType::Cache(CacheEvent::Stale) => "cache.stale",
@@ -892,6 +896,7 @@ impl EventType {
             EventType::Imap(ImapEvent::DeleteMailbox) => "imap.delete-mailbox",
             EventType::Imap(ImapEvent::RenameMailbox) => "imap.rename-mailbox",
             EventType::Imap(ImapEvent::Enable) => "imap.enable",
+            EventType::Imap(ImapEvent::Compress) => "imap.compress",
             EventType::Imap(ImapEvent::Expunge) => "imap.expunge",
             EventType::Imap(ImapEvent::Fetch) => "imap.fetch",
             EventType::Imap(ImapEvent::IdleStart) => "imap.idle-start",
@@ -1411,6 +1416,7 @@ impl EventType {
             EventType::Store(StoreEvent::BlobStorePurged) => "store.blob-store-purged",
             EventType::Store(StoreEvent::BlobStoreRecoded) => "store.blob-store-recoded",
             EventType::Store(StoreEvent::DataStorePurged) => "store.data-store-purged",
+            EventType::Store(StoreEvent::DataStoreBackedUp) => "store.data-store-backed-up",
             EventType::TaskManager(TaskManagerEvent::TaskAcquired) => "task-manager.task-acquired",
             EventType::TaskManager(TaskManagerEvent::TaskQueued) => "task-manager.task-queued",
             EventType::TaskManager(TaskManagerEvent::TaskScheduled) => {
@@ -1516,6 +1522,7 @@ impl EventType {
             EventType::Auth(AuthEvent::Error) => 29,
             EventType::Auth(AuthEvent::Warning) => 578,
             EventType::Auth(AuthEvent::CredentialExpired) => 260,
+            EventType::Auth(AuthEvent::Unavailable) => 674,
             EventType::Cache(CacheEvent::Miss) => 45,
             EventType::Cache(CacheEvent::Hit) => 46,
             EventType::Cache(CacheEvent::Stale) => 47,
@@ -1679,6 +1686,7 @@ impl EventType {
             EventType::Imap(ImapEvent::DeleteMailbox) => 150,
             EventType::Imap(ImapEvent::RenameMailbox) => 169,
             EventType::Imap(ImapEvent::Enable) => 151,
+            EventType::Imap(ImapEvent::Compress) => 680,
             EventType::Imap(ImapEvent::Expunge) => 153,
             EventType::Imap(ImapEvent::Fetch) => 154,
             EventType::Imap(ImapEvent::IdleStart) => 157,
@@ -2084,6 +2092,7 @@ impl EventType {
             EventType::Store(StoreEvent::BlobStorePurged) => 353,
             EventType::Store(StoreEvent::BlobStoreRecoded) => 669,
             EventType::Store(StoreEvent::DataStorePurged) => 352,
+            EventType::Store(StoreEvent::DataStoreBackedUp) => 673,
             EventType::TaskManager(TaskManagerEvent::TaskAcquired) => 561,
             EventType::TaskManager(TaskManagerEvent::TaskQueued) => 133,
             EventType::TaskManager(TaskManagerEvent::TaskScheduled) => 354,
@@ -2171,6 +2180,7 @@ impl EventType {
             29 => Some(EventType::Auth(AuthEvent::Error)),
             578 => Some(EventType::Auth(AuthEvent::Warning)),
             260 => Some(EventType::Auth(AuthEvent::CredentialExpired)),
+            674 => Some(EventType::Auth(AuthEvent::Unavailable)),
             45 => Some(EventType::Cache(CacheEvent::Miss)),
             46 => Some(EventType::Cache(CacheEvent::Hit)),
             47 => Some(EventType::Cache(CacheEvent::Stale)),
@@ -2334,6 +2344,7 @@ impl EventType {
             150 => Some(EventType::Imap(ImapEvent::DeleteMailbox)),
             169 => Some(EventType::Imap(ImapEvent::RenameMailbox)),
             151 => Some(EventType::Imap(ImapEvent::Enable)),
+            680 => Some(EventType::Imap(ImapEvent::Compress)),
             153 => Some(EventType::Imap(ImapEvent::Expunge)),
             154 => Some(EventType::Imap(ImapEvent::Fetch)),
             157 => Some(EventType::Imap(ImapEvent::IdleStart)),
@@ -2777,6 +2788,7 @@ impl EventType {
             353 => Some(EventType::Store(StoreEvent::BlobStorePurged)),
             669 => Some(EventType::Store(StoreEvent::BlobStoreRecoded)),
             352 => Some(EventType::Store(StoreEvent::DataStorePurged)),
+            673 => Some(EventType::Store(StoreEvent::DataStoreBackedUp)),
             561 => Some(EventType::TaskManager(TaskManagerEvent::TaskAcquired)),
             133 => Some(EventType::TaskManager(TaskManagerEvent::TaskQueued)),
             354 => Some(EventType::TaskManager(TaskManagerEvent::TaskScheduled)),
@@ -3080,6 +3092,7 @@ impl EventType {
             EventType::Store(StoreEvent::BlobStorePurged) => Level::Info,
             EventType::Store(StoreEvent::BlobStoreRecoded) => Level::Info,
             EventType::Store(StoreEvent::DataStorePurged) => Level::Info,
+            EventType::Store(StoreEvent::DataStoreBackedUp) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::TaskQueued) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::TaskScheduled) => Level::Info,
             EventType::TaskManager(TaskManagerEvent::TaskExpired) => Level::Info,
@@ -3127,6 +3140,7 @@ impl EventType {
             EventType::Acme(AcmeEvent::TlsAlpnError) => Level::Warn,
             EventType::Acme(AcmeEvent::TokenNotFound) => Level::Warn,
             EventType::Auth(AuthEvent::TooManyAttempts) => Level::Warn,
+            EventType::Auth(AuthEvent::Unavailable) => Level::Warn,
             EventType::Cache(CacheEvent::SwapError) => Level::Warn,
             EventType::Calendar(CalendarEvent::AlarmFailed) => Level::Warn,
             EventType::Cluster(ClusterEvent::SubscriberDisconnected) => Level::Warn,
@@ -3224,6 +3238,7 @@ impl EventType {
             EventType::Auth(AuthEvent::Error) => "Authentication error",
             EventType::Auth(AuthEvent::Warning) => "Authentication warning",
             EventType::Auth(AuthEvent::CredentialExpired) => "Credential expired",
+            EventType::Auth(AuthEvent::Unavailable) => "Authentication backend unavailable",
             EventType::Cache(CacheEvent::Miss) => "Cache miss",
             EventType::Cache(CacheEvent::Hit) => "Cache hit",
             EventType::Cache(CacheEvent::Stale) => "Cache is stale",
@@ -3415,6 +3430,7 @@ impl EventType {
             EventType::Imap(ImapEvent::DeleteMailbox) => "IMAP DELETE mailbox command",
             EventType::Imap(ImapEvent::RenameMailbox) => "IMAP RENAME mailbox command",
             EventType::Imap(ImapEvent::Enable) => "IMAP ENABLE command",
+            EventType::Imap(ImapEvent::Compress) => "IMAP COMPRESS command",
             EventType::Imap(ImapEvent::Expunge) => "IMAP EXPUNGE command",
             EventType::Imap(ImapEvent::Fetch) => "IMAP FETCH command",
             EventType::Imap(ImapEvent::IdleStart) => "IMAP IDLE start",
@@ -3940,6 +3956,7 @@ impl EventType {
             EventType::Store(StoreEvent::BlobStorePurged) => "Blob store purge completed",
             EventType::Store(StoreEvent::BlobStoreRecoded) => "Blob store shard recoded",
             EventType::Store(StoreEvent::DataStorePurged) => "Data store purge completed",
+            EventType::Store(StoreEvent::DataStoreBackedUp) => "Data store backup completed",
             EventType::TaskManager(TaskManagerEvent::TaskAcquired) => "Task acquired from queue",
             EventType::TaskManager(TaskManagerEvent::TaskQueued) => "Task queued for processing",
             EventType::TaskManager(TaskManagerEvent::TaskScheduled) => {
@@ -4021,6 +4038,9 @@ impl EventType {
             EventType::Auth(AuthEvent::ClientRegistration) => "Authentication error",
             EventType::Auth(AuthEvent::Error) => "Authentication error",
             EventType::Auth(AuthEvent::CredentialExpired) => "Credential expired",
+            EventType::Auth(AuthEvent::Unavailable) => {
+                "Authentication service temporarily unavailable, please try again later"
+            }
             EventType::Cache(CacheEvent::Miss) => "Cache miss",
             EventType::Cache(CacheEvent::Hit) => "Cache hit",
             EventType::Cache(CacheEvent::Stale) => "Cache stale",
@@ -4050,6 +4070,7 @@ impl EventType {
             EventType::Imap(ImapEvent::DeleteMailbox) => "IMAP error",
             EventType::Imap(ImapEvent::RenameMailbox) => "IMAP error",
             EventType::Imap(ImapEvent::Enable) => "IMAP error",
+            EventType::Imap(ImapEvent::Compress) => "IMAP error",
             EventType::Imap(ImapEvent::Expunge) => "IMAP error",
             EventType::Imap(ImapEvent::Fetch) => "IMAP error",
             EventType::Imap(ImapEvent::IdleStart) => "IMAP error",
@@ -5614,6 +5635,7 @@ impl EventType {
             EventType::Auth(AuthEvent::Error),
             EventType::Auth(AuthEvent::Warning),
             EventType::Auth(AuthEvent::CredentialExpired),
+            EventType::Auth(AuthEvent::Unavailable),
             EventType::Cache(CacheEvent::Miss),
             EventType::Cache(CacheEvent::Hit),
             EventType::Cache(CacheEvent::Stale),
@@ -5777,6 +5799,7 @@ impl EventType {
             EventType::Imap(ImapEvent::DeleteMailbox),
             EventType::Imap(ImapEvent::RenameMailbox),
             EventType::Imap(ImapEvent::Enable),
+            EventType::Imap(ImapEvent::Compress),
             EventType::Imap(ImapEvent::Expunge),
             EventType::Imap(ImapEvent::Fetch),
             EventType::Imap(ImapEvent::IdleStart),
@@ -6182,6 +6205,7 @@ impl EventType {
             EventType::Store(StoreEvent::BlobStorePurged),
             EventType::Store(StoreEvent::BlobStoreRecoded),
             EventType::Store(StoreEvent::DataStorePurged),
+            EventType::Store(StoreEvent::DataStoreBackedUp),
             EventType::TaskManager(TaskManagerEvent::TaskAcquired),
             EventType::TaskManager(TaskManagerEvent::TaskQueued),
             EventType::TaskManager(TaskManagerEvent::TaskScheduled),
@@ -9651,6 +9675,7 @@ impl Key {
             b"resourceUid" => Key::ResourceUid,
             b"script" => Key::Script,
             b"fingerprint" => Key::Fingerprint,
+            b"subject" => Key::Subject,
         }
         .copied()
     }
@@ -9745,6 +9770,7 @@ impl Key {
             Key::ResourceUid => "resourceUid",
             Key::Script => "script",
             Key::Fingerprint => "fingerprint",
+            Key::Subject => "subject",
         }
     }
 
@@ -9842,11 +9868,12 @@ impl Key {
             85 => Some(Key::ResourceUid),
             86 => Some(Key::Script),
             96 => Some(Key::Fingerprint),
+            97 => Some(Key::Subject),
             _ => None,
         }
     }
 
-    pub const COUNT: usize = 97;
+    pub const COUNT: usize = 98;
 }
 
 impl serde::Serialize for Key {

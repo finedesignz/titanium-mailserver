@@ -7,8 +7,9 @@
 use crate::{
     Inner, Server,
     auth::{EmailAddressRef, EmailCache},
+    brand::BrandKey,
     gateway::resolver::KeyCacheKey,
-    ipc::{BroadcastEvent, CacheInvalidation, PushNotification},
+    ipc::{BroadcastEvent, CacheInvalidation, PushEvent, PushNotification},
 };
 use ahash::AHashSet;
 use registry::{
@@ -235,6 +236,9 @@ impl CacheInvalidationBuilder {
                     self.invalidate(CacheInvalidation::DomainNegative);
                 }
 
+                if enterprise_changed || current.branding != new.branding {
+                    self.invalidate(CacheInvalidation::DomainBrand(id));
+                }
             }
 
             (ObjectInner::DkimSignature(current), ObjectInner::DkimSignature(new)) => {
@@ -263,6 +267,9 @@ impl CacheInvalidationBuilder {
                 ));
             }
 
+            (ObjectInner::Branding(current), ObjectInner::Branding(new)) if current != new => {
+                self.invalidate(CacheInvalidation::Branding);
+            }
             (ObjectInner::Role(current), ObjectInner::Role(new))
                 if (current.enabled_permissions != new.enabled_permissions)
                     || (current.disabled_permissions != new.disabled_permissions)
@@ -311,7 +318,7 @@ impl CacheInvalidationBuilder {
             }
             ObjectInner::Domain(_) => {
                 self.invalidate(CacheInvalidation::Domain(id));
-                self.invalidate(CacheInvalidation::DomainLogo(id));
+                self.invalidate(CacheInvalidation::DomainBrand(id));
             }
             ObjectInner::DkimSignature(object) => {
                 self.invalidate(CacheInvalidation::DkimSignature(
@@ -342,6 +349,9 @@ impl CacheInvalidationBuilder {
                 self.invalidate(CacheInvalidation::DkimSignature(
                     object.domain_id().document_id(),
                 ));
+            }
+            ObjectInner::Branding(_) => {
+                self.invalidate(CacheInvalidation::Branding);
             }
             _ => {}
         }
@@ -381,7 +391,7 @@ impl CacheInvalidationBuilder {
         current: &List<Credential>,
         new: &List<Credential>,
     ) {
-        if password_secret(current) != password_secret(new)
+        if (password_secret(current) != password_secret(new) || is_passkey_removed(current, new))
             && !self.revoke_oauth_grants.contains(&account_id)
         {
             self.revoke_oauth_grants.push(account_id);
@@ -512,7 +522,19 @@ impl Server {
         self.inner.cache.roles.clear();
         self.inner.cache.lists.clear();
         self.inner.cache.directory_recipients.clear();
-        self.inner.data.logos.lock().clear();
+        self.inner.data.brands.lock().clear();
+        if self.core.network.roles.push_notifications {
+            let push_tx = self.inner.ipc.push_tx.clone();
+            tokio::spawn(async move {
+                if push_tx.send(PushEvent::AccessChangedAll).await.is_err() {
+                    trc::event!(
+                        Server(trc::ServerEvent::ThreadError),
+                        Details = "Error sending push access change.",
+                        CausedBy = trc::location!()
+                    );
+                }
+            });
+        }
     }
 
     pub fn invalidate_all_local_negative_caches(&self) {
@@ -541,7 +563,8 @@ impl Server {
         let mut domain_names = IdFilter::default();
         let mut email_accounts = IdFilter::default();
         let mut email_lists = IdFilter::default();
-        let mut domain_logos = IdFilter::default();
+        let mut domain_brands = IdFilter::default();
+        let mut all_brands = false;
         let mut default_role_changed = false;
 
         for change in changes {
@@ -582,8 +605,11 @@ impl Server {
                     cache.lists.remove(id);
                     email_lists.insert(*id);
                 }
-                CacheInvalidation::DomainLogo(id) => {
-                    domain_logos.insert(*id);
+                CacheInvalidation::DomainBrand(id) => {
+                    domain_brands.insert(*id);
+                }
+                CacheInvalidation::Branding => {
+                    all_brands = true;
                 }
                 CacheInvalidation::EmailNegative {
                     domain_id,
@@ -618,7 +644,7 @@ impl Server {
             &mut domain_names,
             &mut email_accounts,
             &mut email_lists,
-            &mut domain_logos,
+            &mut domain_brands,
         ] {
             filter.seal();
         }
@@ -664,18 +690,38 @@ impl Server {
             });
         }
 
-        #[cfg(not(feature = "enterprise"))]
-        if !domain_logos.is_empty() {
-            self.inner
-                .data
-                .logos
-                .lock()
-                .retain(|_, v| !domain_logos.contains(v.domain_id));
+        if all_brands {
+            self.inner.data.brands.lock().clear();
+        } else {
+            #[cfg(not(feature = "enterprise"))]
+            if !domain_brands.is_empty() {
+                self.inner.data.brands.lock().retain(
+                    |key, _| !matches!(key, BrandKey::Domain(id) if domain_brands.contains(*id)),
+                );
+            }
         }
 
         if !negative_emails.is_empty() {
             cache.emails_negative.retain(|key| {
                 !negative_emails.contains(&(key.domain_id, hash_local_part(&key.local_part)))
+            });
+        }
+
+        if self.core.network.roles.push_notifications && !http_auth_accounts.is_empty() {
+            let account_ids = std::mem::take(&mut http_auth_accounts.0);
+            let push_tx = self.inner.ipc.push_tx.clone();
+            tokio::spawn(async move {
+                if push_tx
+                    .send(PushEvent::AccessChanged { account_ids })
+                    .await
+                    .is_err()
+                {
+                    trc::event!(
+                        Server(trc::ServerEvent::ThreadError),
+                        Details = "Error sending push access change.",
+                        CausedBy = trc::location!()
+                    );
+                }
             });
         }
 
@@ -740,6 +786,19 @@ fn password_secret(credentials: &List<Credential>) -> Option<&str> {
         Credential::Password(password) => Some(password.secret.as_str()),
         _ => None,
     })
+}
+
+fn passkey_ids(credentials: &List<Credential>) -> impl Iterator<Item = Id> + '_ {
+    credentials
+        .iter()
+        .filter_map(|credential| match credential {
+            Credential::Passkey(passkey) => Some(passkey.credential_id),
+            _ => None,
+        })
+}
+
+fn is_passkey_removed(current: &List<Credential>, new: &List<Credential>) -> bool {
+    passkey_ids(current).any(|id| !passkey_ids(new).any(|new_id| new_id == id))
 }
 
 #[cfg(all(test, stalwart_tests))]

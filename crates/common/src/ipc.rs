@@ -38,6 +38,10 @@ pub enum PushEvent {
         account_id: u32,
         broadcast: bool,
     },
+    AccessChanged {
+        account_ids: Vec<u32>,
+    },
+    AccessChangedAll,
     Stop,
 }
 
@@ -149,7 +153,8 @@ pub enum CacheInvalidation {
     DkimSignature(u32),
     Role(u32),
     List(u32),
-    DomainLogo(u32),
+    DomainBrand(u32),
+    Branding,
     EmailNegative {
         domain_id: u32,
         local_part_hash: u32,

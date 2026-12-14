@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::BODY_SOURCES;
@@ -12,9 +12,9 @@ use crate::{
 use exchange_proto::{
     common::FileTime,
     convert::{
-        mime::reference_ids,
+        mime::{is_native_rtf, reference_ids},
         model::PropBag as ContentBag,
-        tags::{KEYWORDS_NAME, message_flags},
+        tags::{KEYWORDS_NAME, message_flags, native_body},
     },
     mapi::prop::{
         OwnedPropValue, PropId, PropKey, PropKeyRef, PropType, sets::PS_PUBLIC_STRINGS, tags,
@@ -216,6 +216,25 @@ pub fn carry_resend(properties: &mut Vec<ExchangeProperty>, uploaded: &ContentBa
             encode_property(
                 MESSAGE_FLAGS_KEY,
                 &OwnedPropValue::I32(message_flags::RESEND),
+            ),
+        );
+    }
+}
+
+pub fn push_native_body(properties: &mut Vec<ExchangeProperty>, uploaded: &ContentBag) {
+    if is_native_rtf(uploaded) {
+        insert_missing(
+            properties,
+            encode_property(
+                PropKeyRef::Tag(tags::NATIVE_BODY.id()),
+                &OwnedPropValue::I32(native_body::RTF),
+            ),
+        );
+        insert_missing(
+            properties,
+            encode_property(
+                PropKeyRef::Tag(tags::RTF_IN_SYNC.id()),
+                &OwnedPropValue::Bool(true),
             ),
         );
     }

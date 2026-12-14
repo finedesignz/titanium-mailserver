@@ -121,6 +121,7 @@ impl Task {
                     TaskStoreMaintenanceType::PurgeAccounts
                     | TaskStoreMaintenanceType::PurgeData
                     | TaskStoreMaintenanceType::PurgeBlob
+                    | TaskStoreMaintenanceType::Backup
                     | TaskStoreMaintenanceType::ReindexAccounts
                     | TaskStoreMaintenanceType::ResetUserQuotas,
                     _,

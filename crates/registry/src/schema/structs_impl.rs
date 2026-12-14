@@ -853,7 +853,7 @@ impl Pickle for AddressBook {
                 None
             }
         } else {
-            Some("Stalwart Address Book".to_string())
+            Some("Stalwart Address Book ({account})".to_string())
         };
         let field1: Option<String> = if block.has(1) {
             if block.flag(1) {
@@ -919,7 +919,7 @@ impl Pickle for AddressBook {
 impl Default for AddressBook {
     fn default() -> Self {
         Self {
-            default_display_name: Some("Stalwart Address Book".to_string()),
+            default_display_name: Some("Stalwart Address Book ({account})".to_string()),
             default_href_name: Some("default".to_string()),
             max_v_card_size: 524288u64,
             max_address_books: Some(250u64),
@@ -4124,6 +4124,182 @@ impl RegistryJsonPropertyPatch for AzureStore {
     }
 }
 
+impl BackupTarget {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            BackupTarget::Disabled => true,
+            BackupTarget::FileSystem(inner) => inner.validate(errors),
+            BackupTarget::S3(inner) => inner.validate(errors),
+        }
+    }
+
+}
+
+impl Default for BackupTarget {
+    fn default() -> Self {
+        BackupTarget::Disabled
+    }
+}
+
+impl Pickle for BackupTarget {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            BackupTarget::Disabled => {
+                0u16.pickle(out);
+            }
+            BackupTarget::FileSystem(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+            BackupTarget::S3(inner) => {
+                2u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(BackupTarget::Disabled),
+            1 => Pickle::unpickle(stream).map(BackupTarget::FileSystem),
+            2 => Pickle::unpickle(stream).map(BackupTarget::S3),
+            _ => None,
+        }
+    }
+}
+
+impl IntoValue for BackupTarget {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            BackupTarget::Disabled => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Disabled".into()));
+                JmapValue::Object(obj)
+            }
+            BackupTarget::FileSystem(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("FileSystem".into()));
+                obj
+            }
+            BackupTarget::S3(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("S3".into()));
+                obj
+            }
+        }
+    }
+}
+
+impl RegistryJsonPatch for BackupTarget {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                BackupTargetType::Disabled => *self = BackupTarget::Disabled,
+                BackupTargetType::FileSystem => {
+                    *self = BackupTarget::FileSystem(Default::default())
+                }
+                BackupTargetType::S3 => *self = BackupTarget::S3(Default::default()),
+            }
+        }
+        match self {
+            BackupTarget::Disabled => pointer.assert_eof(),
+            BackupTarget::FileSystem(inner) => inner.patch(pointer, value),
+            BackupTarget::S3(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+
+impl BackupTarget {
+    pub fn object_type(&self) -> BackupTargetType {
+        match self {
+            BackupTarget::Disabled => BackupTargetType::Disabled,
+            BackupTarget::FileSystem(_) => BackupTargetType::FileSystem,
+            BackupTarget::S3(_) => BackupTargetType::S3,
+        }
+    }
+}
+
+impl BackupTargetFileSystem {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.path;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Path));
+        }
+        errors.len() == neb
+    }
+}
+
+impl Pickle for BackupTargetFileSystem {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 1, 0, 0);
+        self.path.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self { path: field0 })
+    }
+}
+
+impl Default for BackupTargetFileSystem {
+    fn default() -> Self {
+        Self {
+            path: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for BackupTargetFileSystem {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(3);
+        map.insert_unchecked(Property::Path, self.path.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for BackupTargetFileSystem {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Path) => self
+                .path
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
 impl ObjectImpl for BlobStore {
     const FLAGS: u64 = OBJ_SINGLETON;
     const VERSION: u8 = 0;
@@ -4848,6 +5024,7 @@ impl Default for Bootstrap {
                 ..Default::default()
             }),
             dns_server: DnsServerBootstrap::Manual,
+            publish_mx: false,
         }
     }
 }
@@ -4858,7 +5035,7 @@ impl IntoValue for Bootstrap {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(13);
+        let mut map = jmap_tools::Map::with_capacity(14);
         map.insert_unchecked(
             Property::DefaultHostname,
             self.default_hostname.into_value_with(opts),
@@ -4888,6 +5065,7 @@ impl IntoValue for Bootstrap {
         map.insert_unchecked(Property::Directory, self.directory.into_value_with(opts));
         map.insert_unchecked(Property::Tracer, self.tracer.into_value_with(opts));
         map.insert_unchecked(Property::DnsServer, self.dns_server.into_value_with(opts));
+        map.insert_unchecked(Property::PublishMx, self.publish_mx.into_value_with(opts));
         JmapValue::Object(map)
     }
 }
@@ -4912,8 +5090,447 @@ impl RegistryJsonPropertyPatch for Bootstrap {
             Some(Property::Directory) => self.directory.patch(pointer, value),
             Some(Property::Tracer) => self.tracer.patch(pointer, value),
             Some(Property::DnsServer) => self.dns_server.patch(pointer, value),
+            Some(Property::PublishMx) => self.publish_mx.patch(pointer, value),
             Some(Property::Username) => pointer.assert_server_set(),
             Some(Property::Secret) => pointer.assert_server_set(),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl Brand {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.footer_text {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::FooterText));
+            }
+            if value.len() > 280 {
+                errors.push(ValidationError::max_length(Property::FooterText, 280));
+            }
+        }
+        let value = &self.links;
+        for value in value.values() {
+            value.validate(errors);
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::Links, 20));
+        }
+        if let Some(value) = &self.cookie_notice {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::CookieNotice));
+            }
+            if value.len() > 2000 {
+                errors.push(ValidationError::max_length(Property::CookieNotice, 2000));
+            }
+        }
+        let value = &self.translations;
+        for value in value.values() {
+            value.validate(errors);
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::Translations, 20));
+        }
+        errors.len() == neb
+    }
+}
+
+impl Pickle for Brand {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.footer_text.is_some() {
+            bitmap |= 1 << 9;
+        }
+        if self.cookie_notice.is_some() {
+            bitmap |= 1 << 10;
+        }
+        let block = crate::pickle::begin_block(out, 14, 12, bitmap);
+        if let Some(value) = &self.footer_text {
+            value.pickle(out);
+        }
+        self.links.pickle(out);
+        if let Some(value) = &self.cookie_notice {
+            value.pickle(out);
+        }
+        self.translations.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field9: Option<String> = if block.has(9) {
+            if block.flag(9) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field10: List<PublicLink> = if block.has(10) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field11: Option<String> = if block.has(11) {
+            if block.flag(10) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field13: VecMap<Locale, BrandText> = if block.has(13) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            footer_text: field9,
+            links: field10,
+            cookie_notice: field11,
+            translations: field13,
+        })
+    }
+}
+
+impl Default for Brand {
+    fn default() -> Self {
+        Self {
+            footer_text: Default::default(),
+            links: Default::default(),
+            cookie_notice: Default::default(),
+            translations: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for Brand {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(16);
+        map.insert_unchecked(Property::FooterText, self.footer_text.into_value_with(opts));
+        map.insert_unchecked(Property::Links, self.links.into_value_with(opts));
+        map.insert_unchecked(
+            Property::CookieNotice,
+            self.cookie_notice.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::Translations,
+            self.translations.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for Brand {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::FooterText) => self
+                .footer_text
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Links) => self.links.patch(pointer, value),
+            Some(Property::CookieNotice) => self.cookie_notice.patch(pointer, value),
+            Some(Property::Translations) => self.translations.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl BrandText {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.footer_text {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::FooterText));
+            }
+            if value.len() > 280 {
+                errors.push(ValidationError::max_length(Property::FooterText, 280));
+            }
+        }
+        if let Some(value) = &self.cookie_notice {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::CookieNotice));
+            }
+            if value.len() > 2000 {
+                errors.push(ValidationError::max_length(Property::CookieNotice, 2000));
+            }
+        }
+        errors.len() == neb
+    }
+}
+
+impl Pickle for BrandText {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.footer_text.is_some() {
+            bitmap |= 1 << 1;
+        }
+        if self.cookie_notice.is_some() {
+            bitmap |= 1 << 2;
+        }
+        let block = crate::pickle::begin_block(out, 3, 3, bitmap);
+        if let Some(value) = &self.footer_text {
+            value.pickle(out);
+        }
+        if let Some(value) = &self.cookie_notice {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field1: Option<String> = if block.has(1) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field2: Option<String> = if block.has(2) {
+            if block.flag(2) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            footer_text: field1,
+            cookie_notice: field2,
+        })
+    }
+}
+
+impl Default for BrandText {
+    fn default() -> Self {
+        Self {
+            footer_text: Default::default(),
+            cookie_notice: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for BrandText {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::FooterText, self.footer_text.into_value_with(opts));
+        map.insert_unchecked(
+            Property::CookieNotice,
+            self.cookie_notice.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for BrandText {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::FooterText) => self
+                .footer_text
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::CookieNotice) => self.cookie_notice.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl ObjectImpl for Branding {
+    const FLAGS: u64 = OBJ_SINGLETON;
+    const VERSION: u8 = 0;
+    const OBJECT: ObjectType = ObjectType::Branding;
+
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.footer_text {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::FooterText));
+            }
+            if value.len() > 280 {
+                errors.push(ValidationError::max_length(Property::FooterText, 280));
+            }
+        }
+        let value = &self.links;
+        for value in value.values() {
+            value.validate(errors);
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::Links, 20));
+        }
+        if let Some(value) = &self.cookie_notice {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::CookieNotice));
+            }
+            if value.len() > 2000 {
+                errors.push(ValidationError::max_length(Property::CookieNotice, 2000));
+            }
+        }
+        let value = &self.translations;
+        for value in value.values() {
+            value.validate(errors);
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::Translations, 20));
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, _: &mut IndexBuilder<'x>) {}
+}
+
+impl Pickle for Branding {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.footer_text.is_some() {
+            bitmap |= 1 << 9;
+        }
+        if self.cookie_notice.is_some() {
+            bitmap |= 1 << 10;
+        }
+        let block = crate::pickle::begin_block(out, 15, 12, bitmap);
+        #[cfg(not(feature = "enterprise"))]
+        {
+            let block = crate::pickle::begin_block(out, 0, 0, 0);
+            crate::pickle::end_block(out, block);
+        }
+        if let Some(value) = &self.footer_text {
+            value.pickle(out);
+        }
+        self.links.pickle(out);
+        if let Some(value) = &self.cookie_notice {
+            value.pickle(out);
+        }
+        self.translations.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        if stream.version() > Self::VERSION {
+            return None;
+        }
+        let block = stream.open_block()?;
+        #[cfg(not(feature = "enterprise"))]
+        if block.has(0) {
+            let block = stream.open_block()?;
+            stream.close_block(block);
+        }
+        let field10: Option<String> = if block.has(10) {
+            if block.flag(9) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field11: List<PublicLink> = if block.has(11) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field12: Option<String> = if block.has(12) {
+            if block.flag(10) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field14: VecMap<Locale, BrandText> = if block.has(14) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            footer_text: field10,
+            links: field11,
+            cookie_notice: field12,
+            translations: field14,
+        })
+    }
+}
+
+impl Default for Branding {
+    fn default() -> Self {
+        Self {
+            footer_text: Default::default(),
+            links: Default::default(),
+            cookie_notice: Default::default(),
+            translations: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for Branding {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(17);
+        map.insert_unchecked(Property::FooterText, self.footer_text.into_value_with(opts));
+        map.insert_unchecked(Property::Links, self.links.into_value_with(opts));
+        map.insert_unchecked(
+            Property::CookieNotice,
+            self.cookie_notice.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::Translations,
+            self.translations.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for Branding {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::FooterText) => self
+                .footer_text
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Links) => self.links.patch(pointer, value),
+            Some(Property::CookieNotice) => self.cookie_notice.patch(pointer, value),
+            Some(Property::Translations) => self.translations.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -5764,7 +6381,7 @@ impl Pickle for Calendar {
                 None
             }
         } else {
-            Some("Stalwart Calendar".to_string())
+            Some("Stalwart Calendar ({account})".to_string())
         };
         let field1: Option<String> = if block.has(1) {
             if block.flag(1) {
@@ -5883,7 +6500,7 @@ impl Pickle for Calendar {
 impl Default for Calendar {
     fn default() -> Self {
         Self {
-            default_display_name: Some("Stalwart Calendar".to_string()),
+            default_display_name: Some("Stalwart Calendar ({account})".to_string()),
             default_href_name: Some("default".to_string()),
             max_attendees: 20u64,
             max_recurrence_expansions: 3000u64,
@@ -6091,6 +6708,9 @@ impl Pickle for CalendarAlarm {
         } else {
             Duration::from_millis(3600000)
         };
+        if block.has(5) && block.flag(3) {
+            let _: String = Pickle::unpickle(stream)?;
+        }
         stream.close_block(block);
         Some(Self {
             allow_external_rcpts: field0,
@@ -6120,7 +6740,7 @@ impl IntoValue for CalendarAlarm {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(8);
+        let mut map = jmap_tools::Map::with_capacity(7);
         map.insert_unchecked(
             Property::AllowExternalRcpts,
             self.allow_external_rcpts.into_value_with(opts),
@@ -6247,6 +6867,12 @@ impl Pickle for CalendarScheduling {
         } else {
             100u64
         };
+        if block.has(7) && block.flag(4) {
+            let _: String = Pickle::unpickle(stream)?;
+        }
+        if block.has(8) && block.flag(5) {
+            let _: String = Pickle::unpickle(stream)?;
+        }
         stream.close_block(block);
         Some(Self {
             enable: field0,
@@ -6280,7 +6906,7 @@ impl IntoValue for CalendarScheduling {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(11);
+        let mut map = jmap_tools::Map::with_capacity(9);
         map.insert_unchecked(Property::Enable, self.enable.into_value_with(opts));
         map.insert_unchecked(
             Property::HttpRsvpEnable,
@@ -8325,10 +8951,21 @@ impl ObjectImpl for DataRetention {
         value.validate(errors);
         let value = &self.blob_cleanup_schedule;
         value.validate(errors);
+        let value = &self.backup_target;
+        value.validate(errors);
+        if let Some(value) = &self.backup_encryption_key {
+            if !value.is_valid() {
+                errors.push(ValidationError::required(Property::BackupEncryptionKey));
+            }
+        }
+        let value = &self.backup_schedule;
+        value.validate(errors);
         errors.len() == neb
     }
 
-    fn index<'x>(&'x self, _: &mut IndexBuilder<'x>) {}
+    fn index<'x>(&'x self, i: &mut IndexBuilder<'x>) {
+        i.foreign_key(ObjectType::SymmetricKey, self.backup_encryption_key, None);
+    }
 }
 
 impl Pickle for DataRetention {
@@ -8352,7 +8989,10 @@ impl Pickle for DataRetention {
         if self.hold_mta_reports_for.is_some() {
             bitmap |= 1 << 7;
         }
-        let block = crate::pickle::begin_block(out, 14, 10, bitmap);
+        if self.backup_encryption_key.is_some() {
+            bitmap |= 1 << 10;
+        }
+        let block = crate::pickle::begin_block(out, 23, 15, bitmap);
         if let Some(value) = &self.expunge_trash_after {
             value.pickle(out);
         }
@@ -8379,6 +9019,13 @@ impl Pickle for DataRetention {
             let block = crate::pickle::begin_block(out, 0, 0, 0);
             crate::pickle::end_block(out, block);
         }
+        self.backup_target.pickle(out);
+        self.backup_compression.pickle(out);
+        if let Some(value) = &self.backup_encryption_key {
+            value.pickle(out);
+        }
+        self.backup_schedule.pickle(out);
+        self.backup_verify.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -8470,6 +9117,38 @@ impl Pickle for DataRetention {
             let block = stream.open_block()?;
             stream.close_block(block);
         }
+        let field14: BackupTarget = if block.has(14) {
+            Pickle::unpickle(stream)?
+        } else {
+            BackupTarget::Disabled
+        };
+        let field15: CompressionAlgo = if block.has(15) {
+            Pickle::unpickle(stream)?
+        } else {
+            CompressionAlgo::Zstd
+        };
+        let field16: Option<Id> = if block.has(16) {
+            if block.flag(10) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field17: Cron = if block.has(17) {
+            Pickle::unpickle(stream)?
+        } else {
+            Cron::Daily(CronDaily {
+                hour: 3u64,
+                minute: 0u64,
+            })
+        };
+        let field18: BackupVerifyMode = if block.has(18) {
+            Pickle::unpickle(stream)?
+        } else {
+            BackupVerifyMode::Size
+        };
         stream.close_block(block);
         Some(Self {
             expunge_trash_after: field0,
@@ -8481,6 +9160,11 @@ impl Pickle for DataRetention {
             blob_cleanup_schedule: field6,
             max_changes_history: field7,
             hold_mta_reports_for: field10,
+            backup_target: field14,
+            backup_compression: field15,
+            backup_encryption_key: field16,
+            backup_schedule: field17,
+            backup_verify: field18,
         })
     }
 }
@@ -8506,6 +9190,14 @@ impl Default for DataRetention {
             }),
             max_changes_history: Some(10000u64),
             hold_mta_reports_for: Some(Duration::from_millis(2592000000)),
+            backup_target: BackupTarget::Disabled,
+            backup_compression: CompressionAlgo::Zstd,
+            backup_encryption_key: Default::default(),
+            backup_schedule: Cron::Daily(CronDaily {
+                hour: 3u64,
+                minute: 0u64,
+            }),
+            backup_verify: BackupVerifyMode::Size,
         }
     }
 }
@@ -8516,7 +9208,7 @@ impl IntoValue for DataRetention {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(16);
+        let mut map = jmap_tools::Map::with_capacity(25);
         map.insert_unchecked(
             Property::ExpungeTrashAfter,
             self.expunge_trash_after.into_value_with(opts),
@@ -8553,6 +9245,26 @@ impl IntoValue for DataRetention {
             Property::HoldMtaReportsFor,
             self.hold_mta_reports_for.into_value_with(opts),
         );
+        map.insert_unchecked(
+            Property::BackupTarget,
+            self.backup_target.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::BackupCompression,
+            self.backup_compression.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::BackupEncryptionKey,
+            self.backup_encryption_key.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::BackupSchedule,
+            self.backup_schedule.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::BackupVerify,
+            self.backup_verify.into_value_with(opts),
+        );
         JmapValue::Object(map)
     }
 }
@@ -8579,6 +9291,11 @@ impl RegistryJsonPropertyPatch for DataRetention {
             Some(Property::BlobCleanupSchedule) => self.blob_cleanup_schedule.patch(pointer, value),
             Some(Property::MaxChangesHistory) => self.max_changes_history.patch(pointer, value),
             Some(Property::HoldMtaReportsFor) => self.hold_mta_reports_for.patch(pointer, value),
+            Some(Property::BackupTarget) => self.backup_target.patch(pointer, value),
+            Some(Property::BackupCompression) => self.backup_compression.patch(pointer, value),
+            Some(Property::BackupEncryptionKey) => self.backup_encryption_key.patch(pointer, value),
+            Some(Property::BackupSchedule) => self.backup_schedule.patch(pointer, value),
+            Some(Property::BackupVerify) => self.backup_verify.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -9614,12 +10331,13 @@ impl DkimManagementProperties {
 
 impl Pickle for DkimManagementProperties {
     fn pickle(&self, out: &mut Vec<u8>) {
-        let block = crate::pickle::begin_block(out, 5, 0, 0);
+        let block = crate::pickle::begin_block(out, 6, 0, 0);
         self.algorithms.pickle(out);
         self.selector_template.pickle(out);
         self.rotate_after.pickle(out);
         self.retire_after.pickle(out);
         self.delete_after.pickle(out);
+        self.rsa_key_size.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -9653,6 +10371,11 @@ impl Pickle for DkimManagementProperties {
         } else {
             Duration::from_millis(2592000000)
         };
+        let field5: DkimRsaKeySize = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            DkimRsaKeySize::Rsa2048
+        };
         stream.close_block(block);
         Some(Self {
             algorithms: field0,
@@ -9660,6 +10383,7 @@ impl Pickle for DkimManagementProperties {
             rotate_after: field2,
             retire_after: field3,
             delete_after: field4,
+            rsa_key_size: field5,
         })
     }
 }
@@ -9672,6 +10396,7 @@ impl Default for DkimManagementProperties {
                 DkimSignatureType::Dkim1RsaSha256,
             ]),
             selector_template: "v{version}-{algorithm}-{date-%Y%m%d}".to_string(),
+            rsa_key_size: DkimRsaKeySize::Rsa2048,
             rotate_after: Duration::from_millis(7776000000),
             retire_after: Duration::from_millis(604800000),
             delete_after: Duration::from_millis(2592000000),
@@ -9685,11 +10410,15 @@ impl IntoValue for DkimManagementProperties {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(7);
+        let mut map = jmap_tools::Map::with_capacity(8);
         map.insert_unchecked(Property::Algorithms, self.algorithms.into_value_with(opts));
         map.insert_unchecked(
             Property::SelectorTemplate,
             self.selector_template.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::RsaKeySize,
+            self.rsa_key_size.into_value_with(opts),
         );
         map.insert_unchecked(
             Property::RotateAfter,
@@ -9718,6 +10447,7 @@ impl RegistryJsonPropertyPatch for DkimManagementProperties {
             Some(Property::SelectorTemplate) => self
                 .selector_template
                 .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::RsaKeySize) => self.rsa_key_size.patch(pointer, value),
             Some(Property::RotateAfter) => self.rotate_after.patch(pointer, value),
             Some(Property::RetireAfter) => self.retire_after.patch(pointer, value),
             Some(Property::DeleteAfter) => self.delete_after.patch(pointer, value),
@@ -24975,6 +25705,8 @@ impl ObjectImpl for Domain {
                 errors.push(ValidationError::required(Property::ReportAddressUri));
             }
         }
+        let value = &self.branding;
+        value.validate(errors);
         errors.len() == neb
     }
 
@@ -25013,7 +25745,7 @@ impl Pickle for Domain {
         if self.report_address_uri.is_some() {
             bitmap |= 1 << 7;
         }
-        let block = crate::pickle::begin_block(out, 16, 9, bitmap);
+        let block = crate::pickle::begin_block(out, 17, 9, bitmap);
         self.name.pickle(out);
         self.aliases.pickle(out);
         self.created_at.pickle(out);
@@ -25030,6 +25762,7 @@ impl Pickle for Domain {
         if let Some(value) = &self.report_address_uri {
             value.pickle(out);
         }
+        self.branding.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -25063,6 +25796,9 @@ impl Pickle for Domain {
         } else {
             Default::default()
         };
+        if block.has(5) && block.flag(2) {
+            let _: String = Pickle::unpickle(stream)?;
+        }
         let field6: CertificateManagement = if block.has(6) {
             Pickle::unpickle(stream)?
         } else {
@@ -25102,6 +25838,13 @@ impl Pickle for Domain {
         } else {
             Some("mailto:postmaster".to_string())
         };
+        let field16: Brand = if block.has(16) {
+            Pickle::unpickle(stream)?
+        } else {
+            Brand {
+                ..Default::default()
+            }
+        };
         stream.close_block(block);
         Some(Self {
             name: field0,
@@ -25116,6 +25859,7 @@ impl Pickle for Domain {
             sub_addressing: field12,
             allow_relaying: field13,
             report_address_uri: field14,
+            branding: field16,
         })
     }
 }
@@ -25135,6 +25879,9 @@ impl Default for Domain {
             sub_addressing: Default::default(),
             allow_relaying: false,
             report_address_uri: Some("mailto:postmaster".to_string()),
+            branding: Brand {
+                ..Default::default()
+            },
         }
     }
 }
@@ -25182,6 +25929,7 @@ impl IntoValue for Domain {
             Property::ReportAddressUri,
             self.report_address_uri.into_value_with(opts),
         );
+        map.insert_unchecked(Property::Branding, self.branding.into_value_with(opts));
         JmapValue::Object(map)
     }
 }
@@ -25216,6 +25964,7 @@ impl RegistryJsonPropertyPatch for Domain {
             Some(Property::ReportAddressUri) => self
                 .report_address_uri
                 .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Branding) => self.branding.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -30633,6 +31382,13 @@ impl ObjectImpl for Imap {
         if *value < 1 {
             errors.push(ValidationError::min_value(Property::MaxUidBatches, 1));
         }
+        let value = &self.compression_level;
+        if *value < 1 {
+            errors.push(ValidationError::min_value(Property::CompressionLevel, 1));
+        }
+        if *value > 9 {
+            errors.push(ValidationError::max_value(Property::CompressionLevel, 9));
+        }
         let value = &self.max_messages_per_save;
         if *value < 1000 {
             errors.push(ValidationError::min_value(
@@ -30658,7 +31414,10 @@ impl Pickle for Imap {
         if self.rate_limit.is_some() {
             bitmap |= 1 << 2;
         }
-        let block = crate::pickle::begin_block(out, 12, 3, bitmap);
+        if self.enable_compression {
+            bitmap |= 1 << 3;
+        }
+        let block = crate::pickle::begin_block(out, 14, 4, bitmap);
         self.max_auth_failures.pickle(out);
         if let Some(value) = &self.max_concurrent_connections {
             value.pickle(out);
@@ -30674,6 +31433,7 @@ impl Pickle for Imap {
         self.min_uid_batch_size.pickle(out);
         self.max_uid_batches.pickle(out);
         self.max_messages_per_save.pickle(out);
+        self.compression_level.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -30749,6 +31509,12 @@ impl Pickle for Imap {
         } else {
             1000000u64
         };
+        let field12: bool = if block.has(12) { block.flag(3) } else { true };
+        let field13: u64 = if block.has(13) {
+            Pickle::unpickle(stream)?
+        } else {
+            6u64
+        };
         stream.close_block(block);
         Some(Self {
             allow_plain_text_auth: field0,
@@ -30763,6 +31529,8 @@ impl Pickle for Imap {
             min_uid_batch_size: field9,
             max_uid_batches: field10,
             max_messages_per_save: field11,
+            enable_compression: field12,
+            compression_level: field13,
         })
     }
 }
@@ -30784,6 +31552,8 @@ impl Default for Imap {
             max_messages_per_command: 1000000u64,
             min_uid_batch_size: 500u64,
             max_uid_batches: 10000u64,
+            enable_compression: true,
+            compression_level: 6u64,
             max_messages_per_save: 1000000u64,
         }
     }
@@ -30795,7 +31565,7 @@ impl IntoValue for Imap {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(14);
+        let mut map = jmap_tools::Map::with_capacity(16);
         map.insert_unchecked(
             Property::AllowPlainTextAuth,
             self.allow_plain_text_auth.into_value_with(opts),
@@ -30838,6 +31608,14 @@ impl IntoValue for Imap {
             self.max_uid_batches.into_value_with(opts),
         );
         map.insert_unchecked(
+            Property::EnableCompression,
+            self.enable_compression.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::CompressionLevel,
+            self.compression_level.into_value_with(opts),
+        );
+        map.insert_unchecked(
             Property::MaxMessagesPerSave,
             self.max_messages_per_save.into_value_with(opts),
         );
@@ -30869,6 +31647,8 @@ impl RegistryJsonPropertyPatch for Imap {
             }
             Some(Property::MinUidBatchSize) => self.min_uid_batch_size.patch(pointer, value),
             Some(Property::MaxUidBatches) => self.max_uid_batches.patch(pointer, value),
+            Some(Property::EnableCompression) => self.enable_compression.patch(pointer, value),
+            Some(Property::CompressionLevel) => self.compression_level.patch(pointer, value),
             Some(Property::MaxMessagesPerSave) => self.max_messages_per_save.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
@@ -31569,6 +32349,10 @@ impl ObjectImpl for Jmap {
         if *value < 1 {
             errors.push(ValidationError::min_value(Property::MaxSetObjects, 1));
         }
+        let value = &self.max_signature_size;
+        if *value < 1 {
+            errors.push(ValidationError::min_value(Property::MaxSignatureSize, 1));
+        }
         let value = &self.max_snippet_results;
         if *value < 1 {
             errors.push(ValidationError::min_value(Property::MaxSnippetResults, 1));
@@ -31646,7 +32430,7 @@ impl Pickle for Jmap {
         if self.web_push_contact.is_some() {
             bitmap |= 1 << 3;
         }
-        let block = crate::pickle::begin_block(out, 31, 4, bitmap);
+        let block = crate::pickle::begin_block(out, 32, 4, bitmap);
         self.parse_limit_event.pickle(out);
         self.parse_limit_contact.pickle(out);
         self.parse_limit_email.pickle(out);
@@ -31686,6 +32470,7 @@ impl Pickle for Jmap {
             value.pickle(out);
         }
         self.max_push_size.pickle(out);
+        self.max_signature_size.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -31865,6 +32650,11 @@ impl Pickle for Jmap {
         } else {
             4096u64
         };
+        let field31: u64 = if block.has(31) {
+            Pickle::unpickle(stream)?
+        } else {
+            102400u64
+        };
         stream.close_block(block);
         Some(Self {
             parse_limit_event: field0,
@@ -31898,6 +32688,7 @@ impl Pickle for Jmap {
             web_push_key: field28,
             web_push_contact: field29,
             max_push_size: field30,
+            max_signature_size: field31,
         })
     }
 }
@@ -31915,6 +32706,7 @@ impl Default for Jmap {
             max_concurrent_requests: Some(4u64),
             max_request_size: 10000000u64,
             max_set_objects: 500u64,
+            max_signature_size: 102400u64,
             max_snippet_results: 100u64,
             max_concurrent_uploads: Some(4u64),
             max_upload_size: 50000000u64,
@@ -31946,7 +32738,7 @@ impl IntoValue for Jmap {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(33);
+        let mut map = jmap_tools::Map::with_capacity(34);
         map.insert_unchecked(
             Property::ParseLimitEvent,
             self.parse_limit_event.into_value_with(opts),
@@ -31986,6 +32778,10 @@ impl IntoValue for Jmap {
         map.insert_unchecked(
             Property::MaxSetObjects,
             self.max_set_objects.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::MaxSignatureSize,
+            self.max_signature_size.into_value_with(opts),
         );
         map.insert_unchecked(
             Property::MaxSnippetResults,
@@ -32091,6 +32887,7 @@ impl RegistryJsonPropertyPatch for Jmap {
             }
             Some(Property::MaxRequestSize) => self.max_request_size.patch(pointer, value),
             Some(Property::MaxSetObjects) => self.max_set_objects.patch(pointer, value),
+            Some(Property::MaxSignatureSize) => self.max_signature_size.patch(pointer, value),
             Some(Property::MaxSnippetResults) => self.max_snippet_results.patch(pointer, value),
             Some(Property::MaxConcurrentUploads) => {
                 self.max_concurrent_uploads.patch(pointer, value)
@@ -33226,6 +34023,8 @@ impl LdapDirectory {
         if value.is_empty() {
             errors.push(ValidationError::required(Property::Url));
         }
+        let value = &self.tls_settings;
+        value.validate(errors);
         let value = &self.base_dn;
         if value.is_empty() {
             errors.push(ValidationError::required(Property::BaseDn));
@@ -33329,7 +34128,7 @@ impl Pickle for LdapDirectory {
         if self.filter_member_of.is_some() {
             bitmap |= 1 << 4;
         }
-        let block = crate::pickle::begin_block(out, 26, 6, bitmap);
+        let block = crate::pickle::begin_block(out, 27, 6, bitmap);
         self.description.pickle(out);
         self.url.pickle(out);
         #[cfg(not(feature = "enterprise"))]
@@ -33360,6 +34159,7 @@ impl Pickle for LdapDirectory {
         self.pool_timeout_create.pickle(out);
         self.pool_timeout_recycle.pickle(out);
         self.pool_timeout_wait.pickle(out);
+        self.tls_settings.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -33486,6 +34286,11 @@ impl Pickle for LdapDirectory {
         } else {
             Duration::from_millis(30000)
         };
+        let field26: TlsClientSettings = if block.has(26) {
+            Pickle::unpickle(stream)?
+        } else {
+            TlsClientSettings::Default
+        };
         stream.close_block(block);
         Some(Self {
             description: field0,
@@ -33512,6 +34317,7 @@ impl Pickle for LdapDirectory {
             pool_timeout_create: field22,
             pool_timeout_recycle: field23,
             pool_timeout_wait: field24,
+            tls_settings: field26,
         })
     }
 }
@@ -33524,6 +34330,7 @@ impl Default for LdapDirectory {
             timeout: Duration::from_millis(30000),
             allow_invalid_certs: false,
             use_tls: false,
+            tls_settings: TlsClientSettings::Default,
             base_dn: Default::default(),
             bind_dn: Default::default(),
             bind_secret: Default::default(),
@@ -33553,7 +34360,7 @@ impl IntoValue for LdapDirectory {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(28);
+        let mut map = jmap_tools::Map::with_capacity(29);
         map.insert_unchecked(
             Property::Description,
             self.description.into_value_with(opts),
@@ -33565,6 +34372,10 @@ impl IntoValue for LdapDirectory {
             self.allow_invalid_certs.into_value_with(opts),
         );
         map.insert_unchecked(Property::UseTls, self.use_tls.into_value_with(opts));
+        map.insert_unchecked(
+            Property::TlsSettings,
+            self.tls_settings.into_value_with(opts),
+        );
         map.insert_unchecked(Property::BaseDn, self.base_dn.into_value_with(opts));
         map.insert_unchecked(Property::BindDn, self.bind_dn.into_value_with(opts));
         map.insert_unchecked(Property::BindSecret, self.bind_secret.into_value_with(opts));
@@ -33640,6 +34451,7 @@ impl RegistryJsonPropertyPatch for LdapDirectory {
             Some(Property::Timeout) => self.timeout.patch(pointer, value),
             Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
             Some(Property::UseTls) => self.use_tls.patch(pointer, value),
+            Some(Property::TlsSettings) => self.tls_settings.patch(pointer, value),
             Some(Property::BaseDn) => self
                 .base_dn
                 .patch(pointer.with_validators(&[StringValidator::Trim]), value),
@@ -40394,6 +41206,481 @@ impl RegistryJsonPropertyPatch for MtaQueueQuota {
     }
 }
 
+impl MtaRelayAuth {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            MtaRelayAuth::None => true,
+            MtaRelayAuth::Basic(inner) => inner.validate(errors),
+            MtaRelayAuth::OAuthToken(inner) => inner.validate(errors),
+            MtaRelayAuth::OAuthClient(inner) => inner.validate(errors),
+        }
+    }
+
+}
+
+impl Default for MtaRelayAuth {
+    fn default() -> Self {
+        MtaRelayAuth::None
+    }
+}
+
+impl Pickle for MtaRelayAuth {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            MtaRelayAuth::None => {
+                0u16.pickle(out);
+            }
+            MtaRelayAuth::Basic(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+            MtaRelayAuth::OAuthToken(inner) => {
+                2u16.pickle(out);
+                inner.pickle(out);
+            }
+            MtaRelayAuth::OAuthClient(inner) => {
+                3u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(MtaRelayAuth::None),
+            1 => Pickle::unpickle(stream).map(MtaRelayAuth::Basic),
+            2 => Pickle::unpickle(stream).map(MtaRelayAuth::OAuthToken),
+            3 => Pickle::unpickle(stream).map(MtaRelayAuth::OAuthClient),
+            _ => None,
+        }
+    }
+}
+
+impl IntoValue for MtaRelayAuth {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            MtaRelayAuth::None => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("None".into()));
+                JmapValue::Object(obj)
+            }
+            MtaRelayAuth::Basic(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Basic".into()));
+                obj
+            }
+            MtaRelayAuth::OAuthToken(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("OAuthToken".into()));
+                obj
+            }
+            MtaRelayAuth::OAuthClient(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("OAuthClient".into()));
+                obj
+            }
+        }
+    }
+}
+
+impl RegistryJsonPatch for MtaRelayAuth {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                MtaRelayAuthType::None => *self = MtaRelayAuth::None,
+                MtaRelayAuthType::Basic => *self = MtaRelayAuth::Basic(Default::default()),
+                MtaRelayAuthType::OAuthToken => {
+                    *self = MtaRelayAuth::OAuthToken(Default::default())
+                }
+                MtaRelayAuthType::OAuthClient => {
+                    *self = MtaRelayAuth::OAuthClient(Default::default())
+                }
+            }
+        }
+        match self {
+            MtaRelayAuth::None => pointer.assert_eof(),
+            MtaRelayAuth::Basic(inner) => inner.patch(pointer, value),
+            MtaRelayAuth::OAuthToken(inner) => inner.patch(pointer, value),
+            MtaRelayAuth::OAuthClient(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+
+impl MtaRelayAuth {
+    pub fn object_type(&self) -> MtaRelayAuthType {
+        match self {
+            MtaRelayAuth::None => MtaRelayAuthType::None,
+            MtaRelayAuth::Basic(_) => MtaRelayAuthType::Basic,
+            MtaRelayAuth::OAuthToken(_) => MtaRelayAuthType::OAuthToken,
+            MtaRelayAuth::OAuthClient(_) => MtaRelayAuthType::OAuthClient,
+        }
+    }
+}
+
+impl MtaRelayAuthBasic {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.username;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::Username));
+        }
+        let value = &self.secret;
+        value.validate(errors);
+        errors.len() == neb
+    }
+
+}
+
+impl Pickle for MtaRelayAuthBasic {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 2, 0, 0);
+        self.username.pickle(out);
+        self.secret.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: String = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            username: field0,
+            secret: field1,
+        })
+    }
+}
+
+impl Default for MtaRelayAuthBasic {
+    fn default() -> Self {
+        Self {
+            username: Default::default(),
+            secret: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for MtaRelayAuthBasic {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(4);
+        map.insert_unchecked(Property::Username, self.username.into_value_with(opts));
+        map.insert_unchecked(Property::Secret, self.secret.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for MtaRelayAuthBasic {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Username) => self
+                .username
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Secret) => self.secret.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl MtaRelayAuthClient {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.username {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Username));
+            }
+        }
+        let value = &self.token_url;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::TokenUrl));
+        }
+        let value = &self.client_id;
+        if value.is_empty() {
+            errors.push(ValidationError::required(Property::ClientId));
+        }
+        let value = &self.client_secret;
+        value.validate(errors);
+        let value = &self.refresh_token;
+        value.validate(errors);
+        if let Some(value) = &self.scope {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Scope));
+            }
+        }
+        errors.len() == neb
+    }
+
+}
+
+impl Pickle for MtaRelayAuthClient {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.username.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.scope.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 6, 2, bitmap);
+        if let Some(value) = &self.username {
+            value.pickle(out);
+        }
+        self.token_url.pickle(out);
+        self.client_id.pickle(out);
+        self.client_secret.pickle(out);
+        self.refresh_token.pickle(out);
+        if let Some(value) = &self.scope {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Option<String> = if block.has(0) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field1: String = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: String = if block.has(2) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field3: SecretKeyOptional = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field4: SecretKeyOptional = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field5: Option<String> = if block.has(5) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            username: field0,
+            token_url: field1,
+            client_id: field2,
+            client_secret: field3,
+            refresh_token: field4,
+            scope: field5,
+        })
+    }
+}
+
+impl Default for MtaRelayAuthClient {
+    fn default() -> Self {
+        Self {
+            username: Default::default(),
+            token_url: Default::default(),
+            client_id: Default::default(),
+            client_secret: Default::default(),
+            refresh_token: Default::default(),
+            scope: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for MtaRelayAuthClient {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(8);
+        map.insert_unchecked(Property::Username, self.username.into_value_with(opts));
+        map.insert_unchecked(Property::TokenUrl, self.token_url.into_value_with(opts));
+        map.insert_unchecked(Property::ClientId, self.client_id.into_value_with(opts));
+        map.insert_unchecked(
+            Property::ClientSecret,
+            self.client_secret.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::RefreshToken,
+            self.refresh_token.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::Scope, self.scope.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for MtaRelayAuthClient {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Username) => self
+                .username
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::TokenUrl) => self
+                .token_url
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::ClientId) => self
+                .client_id
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::ClientSecret) => self.client_secret.patch(pointer, value),
+            Some(Property::RefreshToken) => self.refresh_token.patch(pointer, value),
+            Some(Property::Scope) => self
+                .scope
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl MtaRelayAuthToken {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.username {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Username));
+            }
+        }
+        let value = &self.token;
+        value.validate(errors);
+        errors.len() == neb
+    }
+
+}
+
+impl Pickle for MtaRelayAuthToken {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.username.is_some() {
+            bitmap |= 1 << 0;
+        }
+        let block = crate::pickle::begin_block(out, 2, 1, bitmap);
+        if let Some(value) = &self.username {
+            value.pickle(out);
+        }
+        self.token.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Option<String> = if block.has(0) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field1: SecretKey = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            username: field0,
+            token: field1,
+        })
+    }
+}
+
+impl Default for MtaRelayAuthToken {
+    fn default() -> Self {
+        Self {
+            username: Default::default(),
+            token: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for MtaRelayAuthToken {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(4);
+        map.insert_unchecked(Property::Username, self.username.into_value_with(opts));
+        map.insert_unchecked(Property::Token, self.token.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for MtaRelayAuthToken {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Username) => self
+                .username
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Token) => self.token.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
 impl ObjectImpl for MtaRoute {
     const FLAGS: u64 = 0;
     const VERSION: u8 = 0;
@@ -40778,13 +42065,8 @@ impl MtaRouteRelay {
         if value.is_empty() {
             errors.push(ValidationError::required(Property::Host));
         }
-        let value = &self.auth_secret;
+        let value = &self.auth;
         value.validate(errors);
-        if let Some(value) = &self.auth_username {
-            if value.is_empty() {
-                errors.push(ValidationError::required(Property::AuthUsername));
-            }
-        }
         let value = &self.port;
         if *value > 65535 {
             errors.push(ValidationError::max_value(Property::Port, 65535));
@@ -40792,6 +42074,8 @@ impl MtaRouteRelay {
         if *value < 1 {
             errors.push(ValidationError::min_value(Property::Port, 1));
         }
+        let value = &self.tls_settings;
+        value.validate(errors);
         let value = &self.name;
         if value.is_empty() {
             errors.push(ValidationError::required(Property::Name));
@@ -40812,9 +42096,6 @@ impl MtaRouteRelay {
 impl Pickle for MtaRouteRelay {
     fn pickle(&self, out: &mut Vec<u8>) {
         let mut bitmap = 0u64;
-        if self.auth_username.is_some() {
-            bitmap |= 1 << 0;
-        }
         if self.allow_invalid_certs {
             bitmap |= 1 << 1;
         }
@@ -40824,18 +42105,17 @@ impl Pickle for MtaRouteRelay {
         if self.description.is_some() {
             bitmap |= 1 << 3;
         }
-        let block = crate::pickle::begin_block(out, 9, 4, bitmap);
+        let block = crate::pickle::begin_block(out, 11, 4, bitmap);
         self.host.pickle(out);
-        self.auth_secret.pickle(out);
-        if let Some(value) = &self.auth_username {
-            value.pickle(out);
-        }
+        <SecretKeyOptional as Default>::default().pickle(out);
         self.port.pickle(out);
         self.protocol.pickle(out);
         self.name.pickle(out);
         if let Some(value) = &self.description {
             value.pickle(out);
         }
+        self.tls_settings.pickle(out);
+        self.auth.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -40846,20 +42126,12 @@ impl Pickle for MtaRouteRelay {
         } else {
             Default::default()
         };
-        let field1: SecretKeyOptional = if block.has(1) {
-            Pickle::unpickle(stream)?
-        } else {
-            Default::default()
-        };
-        let field2: Option<String> = if block.has(2) {
-            if block.flag(0) {
-                Some(Pickle::unpickle(stream)?)
-            } else {
-                None
-            }
-        } else {
-            Default::default()
-        };
+        if block.has(1) {
+            let _: SecretKeyOptional = Pickle::unpickle(stream)?;
+        }
+        if block.has(2) && block.flag(0) {
+            let _: String = Pickle::unpickle(stream)?;
+        }
         let field3: u64 = if block.has(3) {
             Pickle::unpickle(stream)?
         } else {
@@ -40886,17 +42158,27 @@ impl Pickle for MtaRouteRelay {
         } else {
             Default::default()
         };
+        let field9: TlsClientSettings = if block.has(9) {
+            Pickle::unpickle(stream)?
+        } else {
+            TlsClientSettings::Default
+        };
+        let field10: MtaRelayAuth = if block.has(10) {
+            Pickle::unpickle(stream)?
+        } else {
+            MtaRelayAuth::None
+        };
         stream.close_block(block);
         Some(Self {
             host: field0,
-            auth_secret: field1,
-            auth_username: field2,
             port: field3,
             protocol: field4,
             allow_invalid_certs: field5,
             implicit_tls: field6,
             name: field7,
             description: field8,
+            tls_settings: field9,
+            auth: field10,
         })
     }
 }
@@ -40905,12 +42187,12 @@ impl Default for MtaRouteRelay {
     fn default() -> Self {
         Self {
             host: Default::default(),
-            auth_secret: Default::default(),
-            auth_username: Default::default(),
+            auth: MtaRelayAuth::None,
             port: 25u64,
             protocol: MtaProtocol::Smtp,
             allow_invalid_certs: false,
             implicit_tls: false,
+            tls_settings: TlsClientSettings::Default,
             name: Default::default(),
             description: Default::default(),
         }
@@ -40925,11 +42207,7 @@ impl IntoValue for MtaRouteRelay {
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
         let mut map = jmap_tools::Map::with_capacity(11);
         map.insert_unchecked(Property::Host, self.host.into_value_with(opts));
-        map.insert_unchecked(Property::AuthSecret, self.auth_secret.into_value_with(opts));
-        map.insert_unchecked(
-            Property::AuthUsername,
-            self.auth_username.into_value_with(opts),
-        );
+        map.insert_unchecked(Property::Auth, self.auth.into_value_with(opts));
         map.insert_unchecked(Property::Port, self.port.into_value_with(opts));
         map.insert_unchecked(Property::Protocol, self.protocol.into_value_with(opts));
         map.insert_unchecked(
@@ -40939,6 +42217,10 @@ impl IntoValue for MtaRouteRelay {
         map.insert_unchecked(
             Property::ImplicitTls,
             self.implicit_tls.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::TlsSettings,
+            self.tls_settings.into_value_with(opts),
         );
         map.insert_unchecked(Property::Name, self.name.into_value_with(opts));
         map.insert_unchecked(
@@ -40959,12 +42241,18 @@ impl RegistryJsonPropertyPatch for MtaRouteRelay {
             Some(Property::Host) => self
                 .host
                 .patch(pointer.with_validators(&[StringValidator::Trim]), value),
-            Some(Property::AuthSecret) => self.auth_secret.patch(pointer, value),
-            Some(Property::AuthUsername) => self.auth_username.patch(pointer, value),
+            Some(property @ Property::AuthSecret) => {
+                Ok(MaybeUnpatched::Unpatched { property, value })
+            }
+            Some(property @ Property::AuthUsername) => {
+                Ok(MaybeUnpatched::Unpatched { property, value })
+            }
+            Some(Property::Auth) => self.auth.patch(pointer, value),
             Some(Property::Port) => self.port.patch(pointer, value),
             Some(Property::Protocol) => self.protocol.patch(pointer, value),
             Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
             Some(Property::ImplicitTls) => self.implicit_tls.patch(pointer, value),
+            Some(Property::TlsSettings) => self.tls_settings.patch(pointer, value),
             Some(Property::Name) => self.name.patch(pointer.assert_read_only()?, value),
             Some(Property::Description) => self.description.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
@@ -43009,6 +44297,8 @@ impl RegistryJsonPropertyPatch for MtaVirtualQueue {
 impl MySqlStore {
     fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
         let neb = errors.len();
+        let value = &self.tls_settings;
+        value.validate(errors);
         if let Some(value) = &self.max_allowed_packet {
             if *value > 1073741824 {
                 errors.push(ValidationError::max_value(
@@ -43093,7 +44383,7 @@ impl Pickle for MySqlStore {
         if self.auth_username.is_some() {
             bitmap |= 1 << 6;
         }
-        let block = crate::pickle::begin_block(out, 12, 7, bitmap);
+        let block = crate::pickle::begin_block(out, 13, 7, bitmap);
         if let Some(value) = &self.idle_timeout {
             value.pickle(out);
         }
@@ -43118,6 +44408,7 @@ impl Pickle for MySqlStore {
             value.pickle(out);
         }
         self.auth_secret.pickle(out);
+        self.tls_settings.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -43195,6 +44486,11 @@ impl Pickle for MySqlStore {
         } else {
             Default::default()
         };
+        let field12: TlsClientSettings = if block.has(12) {
+            Pickle::unpickle(stream)?
+        } else {
+            TlsClientSettings::Default
+        };
         stream.close_block(block);
         Some(Self {
             idle_timeout: field0,
@@ -43208,6 +44504,7 @@ impl Pickle for MySqlStore {
             database: field9,
             auth_username: field10,
             auth_secret: field11,
+            tls_settings: field12,
         })
     }
 }
@@ -43218,6 +44515,7 @@ impl Default for MySqlStore {
             idle_timeout: Some(Duration::from_millis(15000)),
             use_tls: false,
             allow_invalid_certs: false,
+            tls_settings: TlsClientSettings::Default,
             max_allowed_packet: Default::default(),
             pool_max_connections: Default::default(),
             pool_min_connections: Some(5u64),
@@ -43236,7 +44534,7 @@ impl IntoValue for MySqlStore {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(14);
+        let mut map = jmap_tools::Map::with_capacity(15);
         map.insert_unchecked(
             Property::IdleTimeout,
             self.idle_timeout.into_value_with(opts),
@@ -43245,6 +44543,10 @@ impl IntoValue for MySqlStore {
         map.insert_unchecked(
             Property::AllowInvalidCerts,
             self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::TlsSettings,
+            self.tls_settings.into_value_with(opts),
         );
         map.insert_unchecked(
             Property::MaxAllowedPacket,
@@ -43280,6 +44582,7 @@ impl RegistryJsonPropertyPatch for MySqlStore {
             Some(Property::IdleTimeout) => self.idle_timeout.patch(pointer, value),
             Some(Property::UseTls) => self.use_tls.patch(pointer, value),
             Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::TlsSettings) => self.tls_settings.patch(pointer, value),
             Some(Property::MaxAllowedPacket) => self.max_allowed_packet.patch(pointer, value),
             Some(Property::PoolMaxConnections) => self.pool_max_connections.patch(pointer, value),
             Some(Property::PoolMinConnections) => self.pool_min_connections.patch(pointer, value),
@@ -43639,6 +44942,8 @@ impl ObjectImpl for NetworkListener {
                 errors.push(ValidationError::min_value(Property::SocketTtl, 1));
             }
         }
+        let value = &self.tls_client_auth;
+        value.validate(errors);
         if let Some(value) = &self.max_connections {
             if *value < 1 {
                 errors.push(ValidationError::min_value(Property::MaxConnections, 1));
@@ -43694,7 +44999,7 @@ impl Pickle for NetworkListener {
         if self.max_connections.is_some() {
             bitmap |= 1 << 12;
         }
-        let block = crate::pickle::begin_block(out, 19, 13, bitmap);
+        let block = crate::pickle::begin_block(out, 20, 13, bitmap);
         self.name.pickle(out);
         self.bind.pickle(out);
         self.protocol.pickle(out);
@@ -43722,6 +45027,7 @@ impl Pickle for NetworkListener {
         if let Some(value) = &self.max_connections {
             value.pickle(out);
         }
+        self.tls_client_auth.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -43829,6 +45135,11 @@ impl Pickle for NetworkListener {
         } else {
             Default::default()
         };
+        let field19: TlsClientAuth = if block.has(19) {
+            Pickle::unpickle(stream)?
+        } else {
+            TlsClientAuth::Disabled
+        };
         stream.close_block(block);
         Some(Self {
             name: field0,
@@ -43850,6 +45161,7 @@ impl Pickle for NetworkListener {
             implicit_tls: field16,
             tls_timeout: field17,
             max_connections: field18,
+            tls_client_auth: field19,
         })
     }
 }
@@ -43875,6 +45187,7 @@ impl Default for NetworkListener {
             tls_ignore_client_order: true,
             implicit_tls: false,
             tls_timeout: Some(Duration::from_millis(60000)),
+            tls_client_auth: TlsClientAuth::Disabled,
             max_connections: Default::default(),
         }
     }
@@ -43886,7 +45199,7 @@ impl IntoValue for NetworkListener {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(21);
+        let mut map = jmap_tools::Map::with_capacity(22);
         map.insert_unchecked(Property::Name, self.name.into_value_with(opts));
         map.insert_unchecked(Property::Bind, self.bind.into_value_with(opts));
         map.insert_unchecked(Property::Protocol, self.protocol.into_value_with(opts));
@@ -43942,6 +45255,10 @@ impl IntoValue for NetworkListener {
         );
         map.insert_unchecked(Property::TlsTimeout, self.tls_timeout.into_value_with(opts));
         map.insert_unchecked(
+            Property::TlsClientAuth,
+            self.tls_client_auth.into_value_with(opts),
+        );
+        map.insert_unchecked(
             Property::MaxConnections,
             self.max_connections.into_value_with(opts),
         );
@@ -43986,6 +45303,7 @@ impl RegistryJsonPropertyPatch for NetworkListener {
             }
             Some(Property::ImplicitTls) => self.implicit_tls.patch(pointer, value),
             Some(Property::TlsTimeout) => self.tls_timeout.patch(pointer, value),
+            Some(Property::TlsClientAuth) => self.tls_client_auth.patch(pointer, value),
             Some(Property::MaxConnections) => self.max_connections.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
@@ -45810,6 +47128,8 @@ impl RegistryJsonPropertyPatch for PermissionsList {
 impl PostgreSqlStore {
     fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
         let neb = errors.len();
+        let value = &self.tls_settings;
+        value.validate(errors);
         if let Some(value) = &self.pool_max_connections {
             if *value > 8192 {
                 errors.push(ValidationError::max_value(
@@ -45877,7 +47197,7 @@ impl Pickle for PostgreSqlStore {
         if self.response_timeout.is_some() {
             bitmap |= 1 << 6;
         }
-        let block = crate::pickle::begin_block(out, 13, 7, bitmap);
+        let block = crate::pickle::begin_block(out, 14, 7, bitmap);
         if let Some(value) = &self.connect_timeout {
             value.pickle(out);
         }
@@ -45903,6 +47223,7 @@ impl Pickle for PostgreSqlStore {
         if let Some(value) = &self.response_timeout {
             value.pickle(out);
         }
+        self.tls_settings.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -45985,6 +47306,11 @@ impl Pickle for PostgreSqlStore {
         } else {
             Some(Duration::from_millis(120000))
         };
+        let field13: TlsClientSettings = if block.has(13) {
+            Pickle::unpickle(stream)?
+        } else {
+            TlsClientSettings::Default
+        };
         stream.close_block(block);
         Some(Self {
             connect_timeout: field0,
@@ -45999,6 +47325,7 @@ impl Pickle for PostgreSqlStore {
             auth_secret: field10,
             options: field11,
             response_timeout: field12,
+            tls_settings: field13,
         })
     }
 }
@@ -46010,6 +47337,7 @@ impl Default for PostgreSqlStore {
             response_timeout: Some(Duration::from_millis(120000)),
             use_tls: false,
             allow_invalid_certs: false,
+            tls_settings: TlsClientSettings::Default,
             pool_max_connections: Default::default(),
             pool_recycling_method: PostgreSqlRecyclingMethod::Fast,
             host: Default::default(),
@@ -46028,7 +47356,7 @@ impl IntoValue for PostgreSqlStore {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(15);
+        let mut map = jmap_tools::Map::with_capacity(16);
         map.insert_unchecked(
             Property::ConnectTimeout,
             self.connect_timeout.into_value_with(opts),
@@ -46041,6 +47369,10 @@ impl IntoValue for PostgreSqlStore {
         map.insert_unchecked(
             Property::AllowInvalidCerts,
             self.allow_invalid_certs.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::TlsSettings,
+            self.tls_settings.into_value_with(opts),
         );
         map.insert_unchecked(
             Property::PoolMaxConnections,
@@ -46074,6 +47406,7 @@ impl RegistryJsonPropertyPatch for PostgreSqlStore {
             Some(Property::ResponseTimeout) => self.response_timeout.patch(pointer, value),
             Some(Property::UseTls) => self.use_tls.patch(pointer, value),
             Some(Property::AllowInvalidCerts) => self.allow_invalid_certs.patch(pointer, value),
+            Some(Property::TlsSettings) => self.tls_settings.patch(pointer, value),
             Some(Property::PoolMaxConnections) => self.pool_max_connections.patch(pointer, value),
             Some(Property::PoolRecyclingMethod) => self.pool_recycling_method.patch(pointer, value),
             Some(Property::Host) => self
@@ -46295,6 +47628,308 @@ impl RegistryJsonPropertyPatch for PublicKey {
             Some(Property::Fingerprints) => pointer.assert_server_set(),
             Some(Property::Capabilities) => pointer.assert_server_set(),
             Some(Property::Warnings) => pointer.assert_server_set(),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl PublicLink {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.label {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Label));
+            }
+            if value.len() > 64 {
+                errors.push(ValidationError::max_length(Property::Label, 64));
+            }
+        }
+        if let Some(value) = &self.url {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Url));
+            }
+        }
+        if let Some(value) = &self.text {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Text));
+            }
+            if value.len() > 20000 {
+                errors.push(ValidationError::max_length(Property::Text, 20000));
+            }
+        }
+        let value = &self.translations;
+        for value in value.values() {
+            value.validate(errors);
+        }
+        if value.len() > 20 {
+            errors.push(ValidationError::max_items(Property::Translations, 20));
+        }
+        errors.len() == neb
+    }
+}
+
+impl Pickle for PublicLink {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.label.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.url.is_some() {
+            bitmap |= 1 << 1;
+        }
+        if self.text.is_some() {
+            bitmap |= 1 << 2;
+        }
+        let block = crate::pickle::begin_block(out, 5, 3, bitmap);
+        self.kind.pickle(out);
+        if let Some(value) = &self.label {
+            value.pickle(out);
+        }
+        if let Some(value) = &self.url {
+            value.pickle(out);
+        }
+        if let Some(value) = &self.text {
+            value.pickle(out);
+        }
+        self.translations.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: PublicLinkKind = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            PublicLinkKind::Other
+        };
+        let field1: Option<String> = if block.has(1) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field2: Option<String> = if block.has(2) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field3: Option<String> = if block.has(3) {
+            if block.flag(2) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field4: VecMap<Locale, PublicLinkText> = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            kind: field0,
+            label: field1,
+            url: field2,
+            text: field3,
+            translations: field4,
+        })
+    }
+}
+
+impl Default for PublicLink {
+    fn default() -> Self {
+        Self {
+            kind: PublicLinkKind::Other,
+            label: Default::default(),
+            url: Default::default(),
+            text: Default::default(),
+            translations: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for PublicLink {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(Property::Kind, self.kind.into_value_with(opts));
+        map.insert_unchecked(Property::Label, self.label.into_value_with(opts));
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::Text, self.text.into_value_with(opts));
+        map.insert_unchecked(
+            Property::Translations,
+            self.translations.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for PublicLink {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Kind) => self.kind.patch(pointer, value),
+            Some(Property::Label) => self
+                .label
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Url) => self.url.patch(pointer, value),
+            Some(Property::Text) => self.text.patch(pointer, value),
+            Some(Property::Translations) => self.translations.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl PublicLinkText {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.label {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Label));
+            }
+            if value.len() > 64 {
+                errors.push(ValidationError::max_length(Property::Label, 64));
+            }
+        }
+        if let Some(value) = &self.url {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Url));
+            }
+        }
+        if let Some(value) = &self.text {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::Text));
+            }
+            if value.len() > 20000 {
+                errors.push(ValidationError::max_length(Property::Text, 20000));
+            }
+        }
+        errors.len() == neb
+    }
+}
+
+impl Pickle for PublicLinkText {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.label.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.url.is_some() {
+            bitmap |= 1 << 1;
+        }
+        if self.text.is_some() {
+            bitmap |= 1 << 2;
+        }
+        let block = crate::pickle::begin_block(out, 3, 3, bitmap);
+        if let Some(value) = &self.label {
+            value.pickle(out);
+        }
+        if let Some(value) = &self.url {
+            value.pickle(out);
+        }
+        if let Some(value) = &self.text {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: Option<String> = if block.has(0) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field1: Option<String> = if block.has(1) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field2: Option<String> = if block.has(2) {
+            if block.flag(2) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            label: field0,
+            url: field1,
+            text: field2,
+        })
+    }
+}
+
+impl Default for PublicLinkText {
+    fn default() -> Self {
+        Self {
+            label: Default::default(),
+            url: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for PublicLinkText {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(5);
+        map.insert_unchecked(Property::Label, self.label.into_value_with(opts));
+        map.insert_unchecked(Property::Url, self.url.into_value_with(opts));
+        map.insert_unchecked(Property::Text, self.text.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for PublicLinkText {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::Label) => self
+                .label
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::Url) => self.url.patch(pointer, value),
+            Some(Property::Text) => self.text.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -48299,6 +49934,19 @@ impl ObjectImpl for ReportSettings {
                 1024,
             ));
         }
+        let value = &self.max_inbound_report_entries;
+        if *value < 100 {
+            errors.push(ValidationError::min_value(
+                Property::MaxInboundReportEntries,
+                100,
+            ));
+        }
+        if *value > 10000000 {
+            errors.push(ValidationError::max_value(
+                Property::MaxInboundReportEntries,
+                10000000,
+            ));
+        }
         errors.len() == neb
     }
 
@@ -48333,13 +49981,14 @@ impl Pickle for ReportSettings {
         if self.outbound_report_domain.is_some() {
             bitmap |= 1 << 1;
         }
-        let block = crate::pickle::begin_block(out, 5, 2, bitmap);
+        let block = crate::pickle::begin_block(out, 6, 2, bitmap);
         self.inbound_report_addresses.pickle(out);
         if let Some(value) = &self.outbound_report_domain {
             value.pickle(out);
         }
         self.outbound_report_submitter.pickle(out);
         self.max_inbound_report_size.pickle(out);
+        self.max_inbound_report_entries.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -48376,6 +50025,11 @@ impl Pickle for ReportSettings {
         } else {
             26214400u64
         };
+        let field5: u64 = if block.has(5) {
+            Pickle::unpickle(stream)?
+        } else {
+            100000u64
+        };
         stream.close_block(block);
         Some(Self {
             inbound_report_addresses: field0,
@@ -48383,6 +50037,7 @@ impl Pickle for ReportSettings {
             outbound_report_domain: field2,
             outbound_report_submitter: field3,
             max_inbound_report_size: field4,
+            max_inbound_report_entries: field5,
         })
     }
 }
@@ -48398,6 +50053,7 @@ impl Default for ReportSettings {
                 ..Default::default()
             },
             max_inbound_report_size: 26214400u64,
+            max_inbound_report_entries: 100000u64,
         }
     }
 }
@@ -48408,7 +50064,7 @@ impl IntoValue for ReportSettings {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(7);
+        let mut map = jmap_tools::Map::with_capacity(8);
         map.insert_unchecked(
             Property::InboundReportAddresses,
             self.inbound_report_addresses.into_value_with(opts),
@@ -48428,6 +50084,10 @@ impl IntoValue for ReportSettings {
         map.insert_unchecked(
             Property::MaxInboundReportSize,
             self.max_inbound_report_size.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::MaxInboundReportEntries,
+            self.max_inbound_report_entries.into_value_with(opts),
         );
         JmapValue::Object(map)
     }
@@ -48454,6 +50114,9 @@ impl RegistryJsonPropertyPatch for ReportSettings {
             }
             Some(Property::MaxInboundReportSize) => {
                 self.max_inbound_report_size.patch(pointer, value)
+            }
+            Some(Property::MaxInboundReportEntries) => {
+                self.max_inbound_report_entries.patch(pointer, value)
             }
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
@@ -51394,7 +53057,10 @@ impl RegistryJsonPropertyPatch for SecretKeyValue {
         value: JmapValue<'x>,
     ) -> PatchResult<'x> {
         match pointer.next_property() {
-            Some(Property::Secret) => self.secret.patch(pointer, value),
+            Some(Property::Secret) => self.secret.patch(
+                pointer.with_validators(&[StringValidator::SingleLine]),
+                value,
+            ),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -52562,7 +54228,10 @@ impl Pickle for Sharing {
         if self.allow_directory_queries {
             bitmap |= 1 << 0;
         }
-        let block = crate::pickle::begin_block(out, 2, 1, bitmap);
+        if self.list_mailing_lists {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 3, 2, bitmap);
         self.max_shares.pickle(out);
         crate::pickle::end_block(out, block);
     }
@@ -52578,10 +54247,12 @@ impl Pickle for Sharing {
         } else {
             10u64
         };
+        let field2: bool = if block.has(2) { block.flag(1) } else { false };
         stream.close_block(block);
         Some(Self {
             allow_directory_queries: field0,
             max_shares: field1,
+            list_mailing_lists: field2,
         })
     }
 }
@@ -52591,6 +54262,7 @@ impl Default for Sharing {
         Self {
             allow_directory_queries: false,
             max_shares: 10u64,
+            list_mailing_lists: false,
         }
     }
 }
@@ -52601,12 +54273,16 @@ impl IntoValue for Sharing {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(4);
+        let mut map = jmap_tools::Map::with_capacity(5);
         map.insert_unchecked(
             Property::AllowDirectoryQueries,
             self.allow_directory_queries.into_value_with(opts),
         );
         map.insert_unchecked(Property::MaxShares, self.max_shares.into_value_with(opts));
+        map.insert_unchecked(
+            Property::ListMailingLists,
+            self.list_mailing_lists.into_value_with(opts),
+        );
         JmapValue::Object(map)
     }
 }
@@ -52622,6 +54298,7 @@ impl RegistryJsonPropertyPatch for Sharing {
                 self.allow_directory_queries.patch(pointer, value)
             }
             Some(Property::MaxShares) => self.max_shares.patch(pointer, value),
+            Some(Property::ListMailingLists) => self.list_mailing_lists.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -57832,6 +59509,23 @@ impl ObjectImpl for SpamSettings {
         if *value > 1000 {
             errors.push(ValidationError::max_value(Property::MaxRedirectUrls, 1000));
         }
+        let value = &self.qr_code_max_images;
+        if *value > 64 {
+            errors.push(ValidationError::max_value(Property::QrCodeMaxImages, 64));
+        }
+        let value = &self.qr_code_max_image_size;
+        if *value < 1024 {
+            errors.push(ValidationError::min_value(
+                Property::QrCodeMaxImageSize,
+                1024,
+            ));
+        }
+        if *value > 33554432 {
+            errors.push(ValidationError::max_value(
+                Property::QrCodeMaxImageSize,
+                33554432,
+            ));
+        }
         errors.len() == neb
     }
 
@@ -57856,7 +59550,13 @@ impl Pickle for SpamSettings {
         if self.spam_filter_rules_url.is_some() {
             bitmap |= 1 << 4;
         }
-        let block = crate::pickle::begin_block(out, 14, 5, bitmap);
+        if self.qr_code_scan {
+            bitmap |= 1 << 5;
+        }
+        if self.qr_code_fetch_remote {
+            bitmap |= 1 << 6;
+        }
+        let block = crate::pickle::begin_block(out, 18, 7, bitmap);
         if let Some(value) = &self.greylist_for {
             value.pickle(out);
         }
@@ -57872,6 +59572,8 @@ impl Pickle for SpamSettings {
         self.max_redirect_urls.pickle(out);
         self.redirect_timeout.pickle(out);
         self.redirect_cache_ttl.pickle(out);
+        self.qr_code_max_images.pickle(out);
+        self.qr_code_max_image_size.pickle(out);
         crate::pickle::end_block(out, block);
     }
 
@@ -57946,6 +59648,18 @@ impl Pickle for SpamSettings {
         } else {
             Duration::from_millis(86400000)
         };
+        let field14: bool = if block.has(14) { block.flag(5) } else { true };
+        let field15: u64 = if block.has(15) {
+            Pickle::unpickle(stream)?
+        } else {
+            4u64
+        };
+        let field16: u64 = if block.has(16) {
+            Pickle::unpickle(stream)?
+        } else {
+            2097152u64
+        };
+        let field17: bool = if block.has(17) { block.flag(6) } else { false };
         stream.close_block(block);
         Some(Self {
             trust_contacts: field0,
@@ -57962,6 +59676,10 @@ impl Pickle for SpamSettings {
             max_redirect_urls: field11,
             redirect_timeout: field12,
             redirect_cache_ttl: field13,
+            qr_code_scan: field14,
+            qr_code_max_images: field15,
+            qr_code_max_image_size: field16,
+            qr_code_fetch_remote: field17,
         })
     }
 }
@@ -57983,6 +59701,10 @@ impl Default for SpamSettings {
             max_redirect_urls: 10u64,
             redirect_timeout: Duration::from_millis(5000),
             redirect_cache_ttl: Duration::from_millis(86400000),
+            qr_code_scan: true,
+            qr_code_max_images: 4u64,
+            qr_code_max_image_size: 2097152u64,
+            qr_code_fetch_remote: false,
         }
     }
 }
@@ -57993,7 +59715,7 @@ impl IntoValue for SpamSettings {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(16);
+        let mut map = jmap_tools::Map::with_capacity(20);
         map.insert_unchecked(
             Property::TrustContacts,
             self.trust_contacts.into_value_with(opts),
@@ -58044,6 +59766,22 @@ impl IntoValue for SpamSettings {
             Property::RedirectCacheTtl,
             self.redirect_cache_ttl.into_value_with(opts),
         );
+        map.insert_unchecked(
+            Property::QrCodeScan,
+            self.qr_code_scan.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::QrCodeMaxImages,
+            self.qr_code_max_images.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::QrCodeMaxImageSize,
+            self.qr_code_max_image_size.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::QrCodeFetchRemote,
+            self.qr_code_fetch_remote.into_value_with(opts),
+        );
         JmapValue::Object(map)
     }
 }
@@ -58071,6 +59809,10 @@ impl RegistryJsonPropertyPatch for SpamSettings {
             Some(Property::MaxRedirectUrls) => self.max_redirect_urls.patch(pointer, value),
             Some(Property::RedirectTimeout) => self.redirect_timeout.patch(pointer, value),
             Some(Property::RedirectCacheTtl) => self.redirect_cache_ttl.patch(pointer, value),
+            Some(Property::QrCodeScan) => self.qr_code_scan.patch(pointer, value),
+            Some(Property::QrCodeMaxImages) => self.qr_code_max_images.patch(pointer, value),
+            Some(Property::QrCodeMaxImageSize) => self.qr_code_max_image_size.patch(pointer, value),
+            Some(Property::QrCodeFetchRemote) => self.qr_code_fetch_remote.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,
@@ -61369,6 +63111,11 @@ impl TaskCalendarItipContents {
                 errors.push(ValidationError::required(Property::To));
             }
         }
+        if let Some(value) = &self.from_name {
+            if value.is_empty() {
+                errors.push(ValidationError::required(Property::FromName));
+            }
+        }
         let value = &self.i_calendar_data;
         if value.is_empty() {
             errors.push(ValidationError::required(Property::ICalendarData));
@@ -61387,11 +63134,17 @@ impl Pickle for TaskCalendarItipContents {
         if self.is_from_organizer {
             bitmap |= 1 << 0;
         }
-        let block = crate::pickle::begin_block(out, 5, 1, bitmap);
+        if self.from_name.is_some() {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 6, 2, bitmap);
         self.from.pickle(out);
         self.to.pickle(out);
         self.i_calendar_data.pickle(out);
         self.summary.pickle(out);
+        if let Some(value) = &self.from_name {
+            value.pickle(out);
+        }
         crate::pickle::end_block(out, block);
     }
 
@@ -61418,6 +63171,15 @@ impl Pickle for TaskCalendarItipContents {
         } else {
             Default::default()
         };
+        let field5: Option<String> = if block.has(5) {
+            if block.flag(1) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
         stream.close_block(block);
         Some(Self {
             from: field0,
@@ -61425,6 +63187,7 @@ impl Pickle for TaskCalendarItipContents {
             is_from_organizer: field2,
             i_calendar_data: field3,
             summary: field4,
+            from_name: field5,
         })
     }
 }
@@ -61435,6 +63198,7 @@ impl Default for TaskCalendarItipContents {
             from: Default::default(),
             to: Default::default(),
             is_from_organizer: false,
+            from_name: Default::default(),
             i_calendar_data: Default::default(),
             summary: Default::default(),
         }
@@ -61447,13 +63211,14 @@ impl IntoValue for TaskCalendarItipContents {
     }
 
     fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
-        let mut map = jmap_tools::Map::with_capacity(7);
+        let mut map = jmap_tools::Map::with_capacity(8);
         map.insert_unchecked(Property::From, self.from.into_value_with(opts));
         map.insert_unchecked(Property::To, self.to.into_value_with(opts));
         map.insert_unchecked(
             Property::IsFromOrganizer,
             self.is_from_organizer.into_value_with(opts),
         );
+        map.insert_unchecked(Property::FromName, self.from_name.into_value_with(opts));
         map.insert_unchecked(
             Property::ICalendarData,
             self.i_calendar_data.into_value_with(opts),
@@ -61473,6 +63238,7 @@ impl RegistryJsonPropertyPatch for TaskCalendarItipContents {
             Some(Property::From) => pointer.assert_server_set(),
             Some(Property::To) => pointer.assert_server_set(),
             Some(Property::IsFromOrganizer) => pointer.assert_server_set(),
+            Some(Property::FromName) => pointer.assert_server_set(),
             Some(Property::ICalendarData) => pointer.assert_server_set(),
             Some(Property::Summary) => pointer.assert_server_set(),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
@@ -63481,6 +65247,397 @@ impl RegistryJsonPropertyPatch for TaskTlsReport {
             Some(Property::ReportId) => pointer.assert_server_set(),
             Some(Property::Status) => self.status.patch(pointer, value),
             Some(Property::Due) => pointer.assert_server_set(),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl TlsClientAuth {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            TlsClientAuth::Disabled => true,
+            TlsClientAuth::Required(inner) => inner.validate(errors),
+        }
+    }
+
+}
+
+impl Default for TlsClientAuth {
+    fn default() -> Self {
+        TlsClientAuth::Disabled
+    }
+}
+
+impl Pickle for TlsClientAuth {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            TlsClientAuth::Disabled => {
+                0u16.pickle(out);
+            }
+            TlsClientAuth::Required(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(TlsClientAuth::Disabled),
+            1 => Pickle::unpickle(stream).map(TlsClientAuth::Required),
+            _ => None,
+        }
+    }
+}
+
+impl IntoValue for TlsClientAuth {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            TlsClientAuth::Disabled => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Disabled".into()));
+                JmapValue::Object(obj)
+            }
+            TlsClientAuth::Required(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Required".into()));
+                obj
+            }
+        }
+    }
+}
+
+impl RegistryJsonPatch for TlsClientAuth {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                TlsClientAuthType::Disabled => *self = TlsClientAuth::Disabled,
+                TlsClientAuthType::Required => *self = TlsClientAuth::Required(Default::default()),
+            }
+        }
+        match self {
+            TlsClientAuth::Disabled => pointer.assert_eof(),
+            TlsClientAuth::Required(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+
+impl TlsClientAuth {
+    pub fn object_type(&self) -> TlsClientAuthType {
+        match self {
+            TlsClientAuth::Disabled => TlsClientAuthType::Disabled,
+            TlsClientAuth::Required(_) => TlsClientAuthType::Required,
+        }
+    }
+}
+
+impl TlsClientAuthRequired {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.ca_certificates;
+        value.validate(errors);
+        let value = &self.revocation_lists;
+        value.validate(errors);
+        errors.len() == neb
+    }
+
+}
+
+impl Pickle for TlsClientAuthRequired {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let block = crate::pickle::begin_block(out, 2, 0, 0);
+        self.ca_certificates.pickle(out);
+        self.revocation_lists.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: PublicText = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: PublicTextOptional = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            ca_certificates: field0,
+            revocation_lists: field1,
+        })
+    }
+}
+
+impl Default for TlsClientAuthRequired {
+    fn default() -> Self {
+        Self {
+            ca_certificates: Default::default(),
+            revocation_lists: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for TlsClientAuthRequired {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(4);
+        map.insert_unchecked(
+            Property::CaCertificates,
+            self.ca_certificates.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::RevocationLists,
+            self.revocation_lists.into_value_with(opts),
+        );
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for TlsClientAuthRequired {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::CaCertificates) => self.ca_certificates.patch(pointer, value),
+            Some(Property::RevocationLists) => self.revocation_lists.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
+impl TlsClientSettings {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        match self {
+            TlsClientSettings::Default => true,
+            TlsClientSettings::Custom(inner) => inner.validate(errors),
+        }
+    }
+
+}
+
+impl Default for TlsClientSettings {
+    fn default() -> Self {
+        TlsClientSettings::Default
+    }
+}
+
+impl Pickle for TlsClientSettings {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        match self {
+            TlsClientSettings::Default => {
+                0u16.pickle(out);
+            }
+            TlsClientSettings::Custom(inner) => {
+                1u16.pickle(out);
+                inner.pickle(out);
+            }
+        }
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        match u16::unpickle(stream)? {
+            0 => Some(TlsClientSettings::Default),
+            1 => Pickle::unpickle(stream).map(TlsClientSettings::Custom),
+            _ => None,
+        }
+    }
+}
+
+impl IntoValue for TlsClientSettings {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        match self {
+            TlsClientSettings::Default => {
+                let mut obj = jmap_tools::Map::new();
+                obj.insert_unchecked(Property::Type, JmapValue::Str("Default".into()));
+                JmapValue::Object(obj)
+            }
+            TlsClientSettings::Custom(obj) => {
+                let mut obj = obj.into_value_with(opts);
+                obj.as_object_mut()
+                    .unwrap()
+                    .insert_unchecked(Property::Type, JmapValue::Str("Custom".into()));
+                obj
+            }
+        }
+    }
+}
+
+impl RegistryJsonPatch for TlsClientSettings {
+    fn patch<'x>(
+        &mut self,
+        pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        if !pointer.has_next() {
+            match object_type(&pointer, &value)? {
+                TlsClientSettingsType::Default => *self = TlsClientSettings::Default,
+                TlsClientSettingsType::Custom => {
+                    *self = TlsClientSettings::Custom(Default::default())
+                }
+            }
+        }
+        match self {
+            TlsClientSettings::Default => pointer.assert_eof(),
+            TlsClientSettings::Custom(inner) => inner.patch(pointer, value),
+        }
+    }
+}
+
+impl TlsClientSettings {
+    pub fn object_type(&self) -> TlsClientSettingsType {
+        match self {
+            TlsClientSettings::Default => TlsClientSettingsType::Default,
+            TlsClientSettings::Custom(_) => TlsClientSettingsType::Custom,
+        }
+    }
+}
+
+impl TlsClientSettingsCustom {
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        let value = &self.ca_certificates;
+        value.validate(errors);
+        let value = &self.revocation_lists;
+        value.validate(errors);
+        let value = &self.certificate;
+        value.validate(errors);
+        let value = &self.private_key;
+        value.validate(errors);
+        errors.len() == neb
+    }
+
+}
+
+impl Pickle for TlsClientSettingsCustom {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.verify_hostname {
+            bitmap |= 1 << 0;
+        }
+        let block = crate::pickle::begin_block(out, 5, 1, bitmap);
+        self.ca_certificates.pickle(out);
+        self.revocation_lists.pickle(out);
+        self.certificate.pickle(out);
+        self.private_key.pickle(out);
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        let block = stream.open_block()?;
+        let field0: PublicTextOptional = if block.has(0) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field1: PublicTextOptional = if block.has(1) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field2: bool = if block.has(2) { block.flag(0) } else { true };
+        let field3: PublicTextOptional = if block.has(3) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        let field4: SecretTextOptional = if block.has(4) {
+            Pickle::unpickle(stream)?
+        } else {
+            Default::default()
+        };
+        stream.close_block(block);
+        Some(Self {
+            ca_certificates: field0,
+            revocation_lists: field1,
+            verify_hostname: field2,
+            certificate: field3,
+            private_key: field4,
+        })
+    }
+}
+
+impl Default for TlsClientSettingsCustom {
+    fn default() -> Self {
+        Self {
+            ca_certificates: Default::default(),
+            revocation_lists: Default::default(),
+            verify_hostname: true,
+            certificate: Default::default(),
+            private_key: Default::default(),
+        }
+    }
+}
+
+impl IntoValue for TlsClientSettingsCustom {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(7);
+        map.insert_unchecked(
+            Property::CaCertificates,
+            self.ca_certificates.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::RevocationLists,
+            self.revocation_lists.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::VerifyHostname,
+            self.verify_hostname.into_value_with(opts),
+        );
+        map.insert_unchecked(
+            Property::Certificate,
+            self.certificate.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::PrivateKey, self.private_key.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for TlsClientSettingsCustom {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::CaCertificates) => self.ca_certificates.patch(pointer, value),
+            Some(Property::RevocationLists) => self.revocation_lists.patch(pointer, value),
+            Some(Property::VerifyHostname) => self.verify_hostname.patch(pointer, value),
+            Some(Property::Certificate) => self.certificate.patch(pointer, value),
+            Some(Property::PrivateKey) => self.private_key.patch(pointer, value),
             Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
                 property: Property::Type,
                 value,

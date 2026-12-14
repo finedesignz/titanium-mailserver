@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::context::{EwsAccount, EwsContext, ResolvedMailbox, TreeMemo};
@@ -59,6 +59,11 @@ pub(crate) async fn retarget(
     }
     let account_id = match request.target() {
         None | Some(RequestTarget::Caller) => return Ok(()),
+        Some(RequestTarget::Account(account_id))
+            if names_several_accounts(ctx, request, account_id) =>
+        {
+            return Ok(());
+        }
         Some(RequestTarget::Account(account_id)) => account_id,
         Some(RequestTarget::Mailbox(address)) => {
             let account_id = server.account_id_from_email(address, false).await?;
@@ -79,6 +84,22 @@ pub(crate) async fn retarget(
         ctx.folders_changed();
     }
     Ok(())
+}
+
+fn names_several_accounts(ctx: &EwsContext, request: &EwsRequest<'_>, account_id: u32) -> bool {
+    let EwsRequest::GetFolder(request) = request else {
+        return false;
+    };
+    LogonAccess::of(&ctx.caller, account_id) == Some(LogonAccess::Member)
+        && request
+            .folder_ids
+            .iter()
+            .filter_map(RequestTarget::of_folder)
+            .any(|target| match target {
+                RequestTarget::Caller => true,
+                RequestTarget::Account(other) => other != account_id,
+                RequestTarget::Mailbox(_) => false,
+            })
 }
 
 pub(crate) async fn admitted(

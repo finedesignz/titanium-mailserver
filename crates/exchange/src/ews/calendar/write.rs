@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -67,6 +67,7 @@ impl CalendarWriter<'_, CalendarFieldSet> {
         let max_attendees = self.server.core.groupware.max_ical_attendees_per_instance;
         let now = Timestamp::now();
         let edit = match CalendarEdit::from_item(item, max_attendees).and_then(|mut edit| {
+            edit.default_reminder();
             edit.default_times(UtcSeconds(now.as_second()))
                 .map(|()| edit)
         }) {

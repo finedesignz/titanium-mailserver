@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 mod alarm;
@@ -44,7 +44,7 @@ pub use task::{
 pub use meeting::{
     AttendeeLists, AttendeeRole, Invitation, InvitationSpan, Invitee, MeetingRole,
     event_invitation, event_invitation_span, event_meeting_role, event_response_requested,
-    set_event_attendees,
+    set_event_attendees, set_event_response_requested,
 };
 
 use crate::{

@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use std::io::Write;
@@ -212,7 +212,12 @@ pub fn validate_headers<'a>(
             .next()
             .unwrap_or_default()
             .trim_ascii();
-        if request_type != RequestType::Ping && !media.eq_ignore_ascii_case(CONTENT_TYPE.as_bytes())
+        if request_type != RequestType::Ping
+            && !hashify::set_ignore_case!(
+                media,
+                "application/mapi-http",
+                "application/octet-stream"
+            )
         {
             return Err(HeaderError::Invalid(HeaderKind::ContentType));
         }

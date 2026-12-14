@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -167,7 +167,7 @@ impl EasDeviceAccess for Server {
                 Ok(DeviceGate::Allow)
             }
             Some(key) => {
-                let stored = stored_eas_device(self, ctx.account_id, ctx.device.slot)
+                let stored = stored_eas_device(self, ctx.device_account, ctx.device.slot)
                     .await?
                     .map(|device| device.policy_key);
                 if stored == Some(key) && PERMANENT_KEYS.contains(&key) {

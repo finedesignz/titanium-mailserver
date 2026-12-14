@@ -7,6 +7,7 @@
 #![warn(clippy::large_futures)]
 
 pub mod backend;
+pub mod backup;
 pub mod build;
 pub mod dispatch;
 pub mod query;

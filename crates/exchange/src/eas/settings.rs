@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -9,6 +9,7 @@ use super::{
     oof::{oof_get, oof_set},
     response::EasResponse,
 };
+use crate::access::{WriteOp, allows_write};
 use common::Server;
 use exchange_proto::eas::{
     commands::{
@@ -72,7 +73,12 @@ impl EasSettings for Server {
                     }
                 }
                 SettingsAction::OofSet(oof) => SettingsResult::Oof {
-                    status: if ctx.allows_type(DataType::VacationResponse) {
+                    status: if ctx.allows_type(DataType::VacationResponse)
+                        && allows_write(
+                            &ctx.access_token,
+                            DataType::VacationResponse,
+                            WriteOp::Update,
+                        ) {
                         oof_set(self, ctx, oof).await?
                     } else {
                         SettingsStatus::ACCESS_DENIED

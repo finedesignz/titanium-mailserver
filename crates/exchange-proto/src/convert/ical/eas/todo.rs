@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use calcard::{
@@ -22,6 +22,7 @@ use super::{
     takes_calendar_type, todo_parts, todo_to_eas,
 };
 use crate::{
+    common::time::UtcSeconds,
     convert::{
         ConvertError,
         ical::{
@@ -441,7 +442,10 @@ fn time_edit(
 }
 
 pub(super) fn rule_edit(recurrence: &TaskRecurrence) -> Result<RuleEdit, ConvertError> {
-    let start = recurrence.start.ok_or(ConvertError::Unsupported)?;
+    let start = recurrence
+        .start
+        .filter(|start| start.0 >= UtcSeconds::FILETIME_EPOCH)
+        .ok_or(ConvertError::Unsupported)?;
     if recurrence
         .first_day_of_week
         .is_some_and(|day| day > LAST_WEEKDAY)

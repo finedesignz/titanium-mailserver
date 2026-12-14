@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use std::io::Write;
@@ -236,6 +236,8 @@ impl XsDateTime {
 }
 
 impl UtcSeconds {
+    pub const FILETIME_EPOCH: Self = Self(-FILETIME_UNIX_OFFSET);
+
     fn split(&self) -> (LocalDateTime, u8) {
         let days = self.0.div_euclid(SECONDS_PER_DAY);
         let time = self.0.rem_euclid(SECONDS_PER_DAY);

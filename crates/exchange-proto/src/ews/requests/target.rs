@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::EwsRequest;
@@ -27,7 +27,7 @@ pub enum RequestTarget<'a> {
 }
 
 impl<'a> RequestTarget<'a> {
-    fn of_folder(id: &'a BaseFolderId<'_>) -> Option<Self> {
+    pub fn of_folder(id: &'a BaseFolderId<'_>) -> Option<Self> {
         match id {
             BaseFolderId::Folder(id) => Self::of_object(id.id.as_str()),
             BaseFolderId::Distinguished(id) => Some(Self::of_distinguished(id)),

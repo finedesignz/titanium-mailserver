@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use smallvec::SmallVec;
@@ -36,6 +36,8 @@ pub(crate) mod kind {
     pub(crate) const EAS_HIERARCHY_KEY: u8 = 17;
     pub(crate) const EAS_SERVER_ID: u8 = 18;
     pub(crate) const EAS_COLLECTION_ID: u8 = 19;
+    pub(crate) const EAS_SHARED_COLLECTION_ID: u8 = 20;
+    pub(crate) const EAS_SHARED_SERVER_ID: u8 = 21;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -375,7 +377,7 @@ impl<'a> TokenReader<'a> {
         Some(bytes)
     }
 
-    pub fn end(self) -> bool {
+    pub fn end(&self) -> bool {
         self.rest.is_empty()
     }
 

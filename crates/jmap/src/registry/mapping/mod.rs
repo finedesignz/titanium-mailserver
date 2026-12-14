@@ -24,6 +24,7 @@ use utils::map::vec_map::VecMap;
 pub mod account;
 pub mod action;
 pub mod bootstrap;
+pub mod branding;
 pub mod calendar_settings;
 pub mod cluster;
 pub mod dkim;
@@ -49,6 +50,7 @@ pub mod tls;
 
 pub(crate) struct RegistryGetResponse<'x> {
     pub server: &'x Server,
+    pub access_token: &'x AccessToken,
     pub account_id: u32,
     pub ids: Option<Vec<Id>>,
     pub properties: AHashSet<Property>,

@@ -8,7 +8,6 @@ use super::CalendarEventView;
 use crate::{
     DavError, DavErrorCondition, DavMethod,
     common::{
-        create::CreateLockHandler,
         lock::{LockRequestHandler, ResourceState},
         uri::DavUriResource,
     },
@@ -24,6 +23,7 @@ use groupware::{
     cache::GroupwareCache,
     calendar::{
         alerts::DefaultAlertsResolver,
+        attendee_view::AttendeeViewResolver,
         write::{EventCreate, EventWrite, EventWriter, ItipMode},
     },
 };
@@ -162,6 +162,7 @@ impl CalendarUpdateRequestHandler for Server {
                             event.inner,
                             content.inner,
                             &mut DefaultAlertsResolver::default(),
+                            &mut AttendeeViewResolver::default(),
                         )
                         .await?
                     {
@@ -211,15 +212,6 @@ impl CalendarUpdateRequestHandler for Server {
             )
             .await?;
 
-            let lock = self
-                .lock_create(
-                    access_token,
-                    account_id,
-                    SyncCollection::Calendar,
-                    resource_name,
-                    headers,
-                )
-                .await?;
             let written = writer
                 .create(
                     new,
@@ -230,9 +222,7 @@ impl CalendarUpdateRequestHandler for Server {
                         itip: ItipMode::Send,
                     },
                 )
-                .await;
-            self.release_create_lock(&lock).await;
-            let written = written?;
+                .await?;
 
             Ok(HttpResponse::new(StatusCode::CREATED)
                 .with_etag_opt(written.serves_submitted.then_some(written.etag))

@@ -9,11 +9,11 @@ use crate::{
     task_manager::{outcome::Outcome, tasks::rebuild_shares::RebuildSharesTask},
 };
 use common::{
-    KV_ACME, KV_GREYLIST, KV_LOCK_CREATE, KV_LOCK_DAV, KV_LOCK_QUEUE_MESSAGE, KV_LOCK_TASK,
-    KV_OAUTH, KV_OAUTH_CIMD, KV_QUOTA_BLOB, KV_RATE_LIMIT_AUTH, KV_RATE_LIMIT_CIMD,
-    KV_RATE_LIMIT_CONTACT, KV_RATE_LIMIT_HTTP_ANONYMOUS, KV_RATE_LIMIT_HTTP_AUTHENTICATED,
-    KV_RATE_LIMIT_IMAP, KV_RATE_LIMIT_LOITER, KV_RATE_LIMIT_RCPT, KV_RATE_LIMIT_SCAN,
-    KV_RATE_LIMIT_SMTP, Server, storage::index::ObjectIndexBuilder,
+    KV_ACME, KV_GREYLIST, KV_LOCK_DAV, KV_LOCK_QUEUE_MESSAGE, KV_LOCK_TASK, KV_OAUTH,
+    KV_OAUTH_CIMD, KV_QUOTA_BLOB, KV_RATE_LIMIT_AUTH, KV_RATE_LIMIT_CIMD, KV_RATE_LIMIT_CONTACT,
+    KV_RATE_LIMIT_HTTP_ANONYMOUS, KV_RATE_LIMIT_HTTP_AUTHENTICATED, KV_RATE_LIMIT_IMAP,
+    KV_RATE_LIMIT_LOITER, KV_RATE_LIMIT_RCPT, KV_RATE_LIMIT_SCAN, KV_RATE_LIMIT_SMTP, Server,
+    storage::index::ObjectIndexBuilder,
 };
 use email::{
     cache::MessageCacheFetch,
@@ -34,7 +34,7 @@ use registry::{
     schema::{
         enums::{StorageQuota, TaskAccountMaintenanceType, TaskStoreMaintenanceType},
         prelude::{Object, ObjectInner, ObjectType, Property},
-        structs::{Task, TaskAccountMaintenance, TaskStatus, TaskStoreMaintenance},
+        structs::{DataRetention, Task, TaskAccountMaintenance, TaskStatus, TaskStoreMaintenance},
     },
     types::EnumImpl,
 };
@@ -42,10 +42,15 @@ use smtp::reporting::index::ExternalReportIndex;
 use std::time::Instant;
 use store::{
     ValueKey,
+    backup::BackupParams,
     rand::{self},
     registry::{RegistryFilter, RegistryQuery},
     roaring::RoaringBitmap,
-    write::{Archive, ArchiveBytes, BatchBuilder, RegistryClass, ValueClass, now},
+    write::{
+        Archive, ArchiveBytes, BatchBuilder, RegistryClass, ValueClass,
+        blob_codec::{BlobEncryption, BlobOpts},
+        now,
+    },
 };
 use trc::{AddContext, StoreEvent};
 use types::{
@@ -235,6 +240,46 @@ async fn store_maintenance(server: &Server, task: &TaskStoreMaintenance) -> trc:
                 }
             }
         }
+        TaskStoreMaintenanceType::Backup => {
+            let retention = server
+                .registry()
+                .get(ObjectType::DataRetention.singleton())
+                .await
+                .caused_by(trc::location!())?
+                .map(DataRetention::from)
+                .unwrap_or_default();
+            let encryption = match retention.backup_encryption_key {
+                Some(key_id) => u32::try_from(key_id.id())
+                    .ok()
+                    .and_then(|id| server.core.blob.keys.get(id))
+                    .map(|key| BlobEncryption::Key(key.clone()))
+                    .ok_or_else(|| {
+                        trc::StoreEvent::NotConfigured
+                            .into_err()
+                            .details("The backup encryption key is not available")
+                    })?,
+                None => BlobEncryption::None,
+            };
+            let params = BackupParams {
+                target: retention.backup_target,
+                opts: BlobOpts::new(retention.backup_compression, encryption),
+                verify: retention.backup_verify.into(),
+            };
+            let started = Instant::now();
+            let info = server
+                .store()
+                .backup(params)
+                .await
+                .caused_by(trc::location!())?;
+
+            trc::event!(
+                Store(StoreEvent::DataStoreBackedUp),
+                Name = info.name,
+                Size = info.size,
+                Total = info.stored,
+                Elapsed = started.elapsed()
+            );
+        }
         TaskStoreMaintenanceType::RemoveGreylist
         | TaskStoreMaintenanceType::RemoveLockQueueMessage
         | TaskStoreMaintenanceType::RemoveLockTask
@@ -266,7 +311,7 @@ async fn store_maintenance(server: &Server, task: &TaskStoreMaintenance) -> trc:
                 TaskStoreMaintenanceType::RemoveGreylist => &[KV_GREYLIST][..],
                 TaskStoreMaintenanceType::RemoveLockQueueMessage => &[KV_LOCK_QUEUE_MESSAGE][..],
                 TaskStoreMaintenanceType::RemoveLockTask => &[KV_LOCK_TASK][..],
-                TaskStoreMaintenanceType::RemoveLockDav => &[KV_LOCK_DAV, KV_LOCK_CREATE][..],
+                TaskStoreMaintenanceType::RemoveLockDav => &[KV_LOCK_DAV][..],
                 TaskStoreMaintenanceType::ResetRateLimiters => &[
                     KV_RATE_LIMIT_RCPT,
                     KV_RATE_LIMIT_SCAN,

@@ -78,7 +78,7 @@ pub(crate) fn build_index(
                 });
             }
         }
-        IndexValue::Acl { value } => {
+        IndexValue::Acl { value, name } => {
             let object_account_id = batch.last_account_id().unwrap_or_default();
             let object_type = batch.last_collection().unwrap_or(Collection::None);
             let object_id = batch.last_document_id().unwrap_or(PendingId::Assigned(0));
@@ -96,6 +96,7 @@ pub(crate) fn build_index(
                             changed_by,
                             old_rights: Default::default(),
                             new_rights: item.grants,
+                            name: name.to_string(),
                             ..Default::default()
                         }
                         .into_value(object_id),
@@ -111,6 +112,7 @@ pub(crate) fn build_index(
                             changed_by,
                             old_rights: item.grants,
                             new_rights: Default::default(),
+                            name: name.to_string(),
                             ..Default::default()
                         }
                         .into_value(object_id),
@@ -150,6 +152,13 @@ pub(crate) fn build_index(
         } => {
             for parent_id in ids {
                 batch.log_container_property_change(sync_collection, parent_id);
+            }
+        }
+        IndexValue::Claim(claim) => {
+            if set {
+                claim.claim(batch, pending_id);
+            } else {
+                claim.release(batch);
             }
         }
     }
@@ -242,7 +251,13 @@ pub(crate) fn merge_index(
                 BlobLinkValue::new(size),
             );
         }
-        (IndexValue::Acl { value: old_acl }, IndexValue::Acl { value: new_acl }) => {
+        (
+            IndexValue::Acl { value: old_acl, .. },
+            IndexValue::Acl {
+                value: new_acl,
+                name,
+            },
+        ) => {
             let has_old_acl = !old_acl.is_empty();
             let has_new_acl = !new_acl.is_empty();
 
@@ -288,6 +303,7 @@ pub(crate) fn merge_index(
                                     changed_by,
                                     old_rights: current_item.grants,
                                     new_rights: Default::default(),
+                                    name: name.to_string(),
                                     ..Default::default()
                                 }
                                 .into_value(object_id),
@@ -320,6 +336,7 @@ pub(crate) fn merge_index(
                                     changed_by,
                                     old_rights,
                                     new_rights: item.grants,
+                                    name: name.to_string(),
                                     ..Default::default()
                                 }
                                 .into_value(object_id),
@@ -340,6 +357,7 @@ pub(crate) fn merge_index(
                                 changed_by,
                                 old_rights: Default::default(),
                                 new_rights: item.grants,
+                                name: name.to_string(),
                                 ..Default::default()
                             }
                             .into_value(object_id),
@@ -367,6 +385,7 @@ pub(crate) fn merge_index(
                                 changed_by,
                                 old_rights: item.grants,
                                 new_rights: Default::default(),
+                                name: name.to_string(),
                                 ..Default::default()
                             }
                             .into_value(object_id),
@@ -415,6 +434,9 @@ pub(crate) fn merge_index(
                     batch.log_container_property_change(sync_collection, parent_id);
                 }
             }
+        }
+        (IndexValue::Claim(current), IndexValue::Claim(change)) => {
+            current.merge(&change, batch, pending_id);
         }
         _ => unreachable!(),
     }

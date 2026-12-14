@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{CONTEXT_BASE_CHARGE, TransferContext};
@@ -213,7 +213,10 @@ impl RopContext<'_, '_> {
                         CopyRoot::AttachmentContent,
                         UploadTarget::Attachment(AttachmentObject { message, number }),
                     ),
-                    None => (CopyRoot::MessageContent, UploadTarget::Message(message)),
+                    None => {
+                        self.announce_recipient_columns(parent);
+                        (CopyRoot::MessageContent, UploadTarget::Message(message))
+                    }
                 };
                 (root, folder, target)
             }

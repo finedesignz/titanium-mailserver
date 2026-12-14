@@ -45,7 +45,7 @@ use utils::{
     UnwrapFailure,
     cache::{Cache, CacheWithTtl, SpillCache},
     snowflake::{MAX_NODE_ID, SnowflakeIdGenerator},
-    tls::build_tls_connector,
+    tls::TlsClientMaterial,
 };
 
 #[cfg(feature = "exchange")]
@@ -106,7 +106,7 @@ impl Data {
             span_id_gen: id_generator,
             queue_status: true.into(),
             applications,
-            logos: Default::default(),
+            brands: Default::default(),
             smtp_connectors: TlsConnectors::try_new().failed("Failed to build TLS connectors"),
             memory_budget: Default::default(),
             #[cfg(feature = "exchange")]
@@ -297,7 +297,7 @@ impl Default for Data {
             registry_id_gen: Default::default(),
             queue_status: true.into(),
             applications: WebApplications::new(),
-            logos: Default::default(),
+            brands: Default::default(),
             smtp_connectors: TlsConnectors::try_new().unwrap(),
             memory_budget: Default::default(),
             #[cfg(feature = "exchange")]
@@ -312,9 +312,13 @@ impl Default for Data {
 
 impl TlsConnectors {
     fn try_new() -> Result<Self, String> {
+        Self::from_material(&TlsClientMaterial::default())
+    }
+
+    pub fn from_material(material: &TlsClientMaterial) -> Result<Self, String> {
         Ok(TlsConnectors {
-            pki_verify: build_tls_connector(false)?,
-            dummy_verify: build_tls_connector(true)?,
+            pki_verify: material.tls_connector(false)?,
+            dummy_verify: material.tls_connector(true)?,
         })
     }
 }

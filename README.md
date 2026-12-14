@@ -176,7 +176,7 @@ All documentation is available at [stalw.art/docs](https://stalw.art/docs/instal
 
 If you run into a problem, find a bug or have a question, head to the [Stalwart Support Portal](https://support.stalw.art). It is free for everyone, and our team answers.
 
-Organizations that need more can purchase an [Enterprise license](https://stalw.art/enterprise) for priority support from Stalwart Labs LLC, with response-time commitments and a private Priority Support area on the portal.
+Organizations that need more can purchase an [Enterprise license](https://stalw.art/enterprise) for priority support from Stalwart Labs S.L., with response-time commitments and a private Priority Support area on the portal.
 
 ## Why isn't everything AGPL?
 
@@ -202,8 +202,10 @@ If you find Stalwart useful, there are two ways to help keep it free. If your or
 
 Contributions are welcome, with a few rules that keep the project maintainable:
 
-- Because of the high volume of low-quality, AI-generated submissions, only vouched contributors can open pull requests. To be added to the list, post at [support.stalw.art](https://support.stalw.art) describing the change you would like to submit, with a link to it.
-- For now, only bug fixes and translations are accepted. New features are not, unless they are just a few lines of code.
+- Small, self-contained fixes and contributions are accepted as pull requests.
+- New features are not accepted as pull requests. Submit them at [support.stalw.art](https://support.stalw.art) under the **Feature Ideas** category instead.
+- Contributors must sign the [Fiduciary Contributor License Agreement (FLA)](CONTRIBUTING.md#fiduciary-contributor-license-agreement).
+- LLM-generated code is not accepted. You must review and understand every line you submit.
 
 The full guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md). You can also help without writing code: report bugs, answer questions on the support portal, or tell others about Stalwart.
 
@@ -216,10 +218,10 @@ Part of the development of this project was funded through:
 
 ## License
 
-This project is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License v2 (SELv2)**:
+This project is dual-licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0; as published by the Free Software Foundation) and the **Stalwart Enterprise License 3.0 (SELv3)**:
 
 - The [GNU Affero General Public License v3.0](./LICENSES/AGPL-3.0-only.txt) is a free software license that ensures your freedom to use, modify, and distribute the software, with the condition that any modified versions of the software must also be distributed under the same license. 
-- The [Stalwart Enterprise License v2 (SELv2)](./LICENSES/LicenseRef-SEL.txt) is a proprietary license designed for commercial use. It offers additional features and greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements. 
+- The [Stalwart Enterprise License 3.0 (SELv3)](https://stalw.art/legal/license) is a proprietary license designed for commercial use. It offers additional features and greater flexibility for businesses that do not wish to comply with the AGPL-3.0 license requirements. 
 
 Each file in this project contains a license notice at the top, indicating the applicable license(s). The license notice follows the [REUSE guidelines](https://reuse.software/) to ensure clarity and consistency. The full text of each license is available in the [LICENSES](./LICENSES/) directory.
 

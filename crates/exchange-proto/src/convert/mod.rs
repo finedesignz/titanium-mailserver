@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use mail_parser::decoders::charsets::Charset;
@@ -22,7 +22,8 @@ pub mod vcard;
 pub mod work_hours;
 
 pub use address::{
-    RECEIVED_REPRESENTING_IDS, clear_received_representing, set_received_representing,
+    RECEIVED_REPRESENTING_IDS, Receiver, ReceiverScope, clear_received_representing,
+    set_received_representing, set_receiver,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{associated::associated_content, parse_ical, parse_vcard};
@@ -16,6 +16,7 @@ use crate::{
     mapi::emsmdb::message::{
         attach_row::{is_attachment_entry, is_valid_attachment_entry, merge_attachment_entries},
         object_row::{CarriedParts, decode_property},
+        recipient_order::is_recipient_order_entry,
     },
 };
 use calcard::icalendar::ICalendarComponentType;
@@ -46,6 +47,9 @@ pub(super) fn native_content(
                 .map_err(|_| ItemError::CorruptData)?;
             let mut parts = CarriedParts::default();
             for property in properties {
+                if is_recipient_order_entry(property.key) {
+                    continue;
+                }
                 if is_attachment_entry(property.key) {
                     if !is_valid_attachment_entry(property.key, property.value) {
                         return Err(ItemError::CorruptData);
