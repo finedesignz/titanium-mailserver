@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 pub mod compose;
@@ -26,6 +26,7 @@ pub mod resolve_recipients;
 pub mod response;
 pub mod search;
 pub mod settings;
+mod shared_hierarchy;
 pub mod sync;
 pub mod wait;
 

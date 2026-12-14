@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -12,6 +12,7 @@ use super::{
     save::{SaveMode, SaveTarget, Saved},
 };
 use crate::{
+    access::{WriteOp, allows_write},
     contact_group::MemberResolver,
     folders::{ContainerClass, FolderNode},
     groupware_write::{
@@ -593,6 +594,16 @@ impl RopContext<'_, '_> {
                 Some(&uid),
             ) {
                 Ok(()) => None,
+                Err(EventWriteError::UidConflict { .. })
+                    if item == CalendarItem::Event
+                        && !allows_write(
+                            self.request.access_token,
+                            DataType::CalendarEvent,
+                            WriteOp::Update,
+                        ) =>
+                {
+                    return Err(RopError::Code(ErrorCode::ACCESS_DENIED));
+                }
                 Err(EventWriteError::UidConflict {
                     document_id,
                     href: Some(path),

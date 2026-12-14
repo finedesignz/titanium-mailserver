@@ -104,6 +104,8 @@ impl<T: SessionStream> Session<T> {
         let permit = if sets_seen {
             _write_permit = self.acquire_write_permit().await;
             None
+        } else if self.client.requires_ordered_fetch() {
+            None
         } else {
             self.acquire_read_permit().await
         };
@@ -463,6 +465,7 @@ impl<T: SessionStream> SessionData<T> {
 
                     let mut sources = DecodedSources::default();
                     let mut has_items = false;
+                    let mut item_writer = None;
                     FetchItem::write_open(
                         &mut output,
                         if is_uidonly { uid } else { seqnum },
@@ -638,7 +641,11 @@ impl<T: SessionStream> SessionData<T> {
                             }
                         }
                         if output.len() >= OUTPUT_FLUSH_THRESHOLD {
-                            self.flush_output(&mut output, false).await?;
+                            let stream_tx = match &mut item_writer {
+                                Some(stream_tx) => stream_tx,
+                                None => item_writer.insert(self.stream_tx.lock().await),
+                            };
+                            self.flush_output_to(stream_tx, &mut output).await?;
                         }
                     }
 
@@ -655,8 +662,12 @@ impl<T: SessionStream> SessionData<T> {
                     }
 
                     FetchItem::write_close(&mut output);
-                    self.flush_output(&mut output, !unknown_cte.is_empty())
-                        .await?;
+                    if let Some(mut stream_tx) = item_writer {
+                        self.flush_output_to(&mut stream_tx, &mut output).await?;
+                    } else {
+                        self.flush_output(&mut output, !unknown_cte.is_empty())
+                            .await?;
+                    }
                     for sections in unknown_cte.drain(..) {
                         self.write_unknown_cte(sections, if is_uid { uid } else { seqnum })
                             .await?;

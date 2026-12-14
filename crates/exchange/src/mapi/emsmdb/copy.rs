@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -225,7 +225,13 @@ impl RopContext<'_, '_> {
                         &mut items,
                     );
                 }
+                let copies_recipients = items
+                    .iter()
+                    .any(|item| matches!(item, CopyItem::Recipient(_)));
                 self.copy_items(&dest_message, None, items)?;
+                if copies_recipients {
+                    self.announce_recipient_columns(dest_handle);
+                }
             }
             (Endpoint::Attachment(source, number), Endpoint::Attachment(_, dest_number)) => {
                 let root = self.message_root(&source).await?;

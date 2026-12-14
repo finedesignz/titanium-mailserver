@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -260,7 +260,7 @@ impl RopContext<'_, '_> {
         self.staged()
             .insert(id, StagedObject::Message(Box::new(staged)), charge)?;
         self.state
-            .attach_staged(message.mailbox_id, message.message, id);
+            .attach_staged(handle, message.mailbox_id, message.message, id);
         self.loaded = None;
         message.staged = Some(id);
         Ok(message)

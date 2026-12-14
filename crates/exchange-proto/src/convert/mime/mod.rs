@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 mod body;
@@ -15,7 +15,9 @@ mod smime;
 use calcard::icalendar::ICalendarMethod;
 use mail_parser::Message;
 
-pub use body::{BodyKindRequest, BodySelection, BodySource, select_body, source_text};
+pub use body::{
+    BodyKindRequest, BodySelection, BodySource, is_native_rtf, native_rtf, select_body, source_text,
+};
 pub use export::{export_html, is_inline_part, reference_ids};
 pub use fingerprint::{AttachmentOrder, AttachmentSlot, attachment_slots};
 pub use import::{is_envelope_key, split_subject};

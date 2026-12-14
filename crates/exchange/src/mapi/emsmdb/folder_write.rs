@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -66,6 +66,7 @@ impl From<FolderWriteError> for ErrorCode {
             FolderWriteError::Unsupported => ErrorCode::NOT_SUPPORTED,
             FolderWriteError::EmptyName
             | FolderWriteError::NameTooLong
+            | FolderWriteError::InvalidName
             | FolderWriteError::InvalidParent
             | FolderWriteError::InvalidSearch => ErrorCode::INVALID_PARAM,
             FolderWriteError::Cycle => ErrorCode::FOLDER_CYCLE,

@@ -20,6 +20,7 @@ use crate::{
             token::TokenHandler,
         },
     },
+    branding::BrandingHandler,
     form::FormHandler,
     is_exchange_enabled,
     stream::InFlightStream,
@@ -47,14 +48,14 @@ use exchange::{
 use groupware::DavResourceName;
 use http_proto::{
     DownloadResponse, HttpContext, HttpRequest, HttpResponse, HttpResponseBody, HttpSessionData,
-    JsonProblemResponse, ToHttpResponse, form_urlencoded, request::fetch_body,
+    JsonProblemResponse, ToHttpResponse, form_urlencoded, range::ByteRange, request::fetch_body,
 };
 use hyper::{
     Method, StatusCode,
     body::{self, Body},
     header::{
         self, CONNECTION, CONTENT_ENCODING, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HOST,
-        HeaderValue, X_FRAME_OPTIONS,
+        HeaderValue, IF_RANGE, RANGE, X_FRAME_OPTIONS,
     },
     server::conn::http1,
     service::service_fn,
@@ -68,10 +69,19 @@ use jmap::{
         request::RequestHandler,
         session::{SessionHandler, allowed_capabilities},
     },
-    blob::{download::BlobDownload, upload::BlobUpload},
+    blob::{
+        download::{BlobDownload, RangedContents},
+        upload::BlobUpload,
+    },
     websocket::upgrade::WebSocketUpgrade,
 };
 use jmap_proto::request::{Request, capability::Session};
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use scim::request::ScimRequestHandler;
+// SPDX-SnippetEnd
 use percent_encoding::percent_decode_str;
 use registry::schema::enums::Permission;
 use std::{str::FromStr, sync::Arc};
@@ -109,6 +119,11 @@ const UI_ASSET_PREFIX: &str = concat!(
 );
 
 const _: () = assert!(UI_ASSET_PREFIX.len() == "ui-".len() + 12);
+
+const UPLOAD_OWN_ACCOUNT_ONLY: &str = concat!(
+    "Files can only be uploaded to your own account. ",
+    "Upload to your account and use the returned blobId in the shared account."
+);
 
 pub trait ParseHttp: Sync + Send {
     fn parse_http_request(
@@ -210,27 +225,66 @@ impl ParseHttp for Server {
                             path.next().and_then(BlobId::from_base32),
                             path.next(),
                         ) {
-                            return match self.blob_contents(&blob_id, &access_token).await? {
-                                Some(contents) => {
-                                    let (prefix, blob) = contents.into_http_parts()?;
-                                    Ok(DownloadResponse {
-                                        filename: name.to_string(),
-                                        content_type: req
-                                            .uri()
-                                            .query()
-                                            .and_then(|q| {
-                                                form_urlencoded::parse(q.as_bytes())
-                                                    .find(|(k, _)| k == "accept")
-                                                    .map(|(_, v)| v.into_owned())
-                                            })
-                                            .unwrap_or("application/octet-stream".to_string()),
-                                        prefix,
-                                        blob,
+                            let etag = format!("\"{blob_id}\"");
+                            let headers = req.headers();
+                            let range = headers
+                                .get(RANGE)
+                                .filter(|_| {
+                                    headers.get(IF_RANGE).is_none_or(|if_range| {
+                                        if_range.as_bytes() == etag.as_bytes()
+                                    })
+                                })
+                                .and_then(|value| value.to_str().ok())
+                                .and_then(ByteRange::parse);
+
+                            let (prefix, blob, range) = match range {
+                                None => match self.blob_contents(&blob_id, &access_token).await? {
+                                    Some(contents) => {
+                                        let (prefix, blob) = contents.into_http_parts()?;
+                                        (prefix, blob, None)
                                     }
-                                    .into_http_response())
-                                }
-                                None => Err(trc::ResourceEvent::NotFound.into_err()),
+                                    None => return Err(trc::ResourceEvent::NotFound.into_err()),
+                                },
+                                Some(range) => match self
+                                    .blob_contents_range(&blob_id, &access_token, range)
+                                    .await?
+                                {
+                                    Some(RangedContents::Partial {
+                                        prefix,
+                                        body,
+                                        range,
+                                    }) => (prefix, body, Some(range)),
+                                    Some(RangedContents::Unsatisfiable { total }) => {
+                                        return Ok(HttpResponse::new(
+                                            StatusCode::RANGE_NOT_SATISFIABLE,
+                                        )
+                                        .with_accept_ranges()
+                                        .with_etag(etag)
+                                        .with_content_range(format!("bytes */{total}")));
+                                    }
+                                    None => return Err(trc::ResourceEvent::NotFound.into_err()),
+                                },
                             };
+
+                            let content_type = req
+                                .uri()
+                                .query()
+                                .and_then(|q| {
+                                    form_urlencoded::parse(q.as_bytes())
+                                        .find(|(k, _)| k == "accept")
+                                        .map(|(_, v)| v.into_owned())
+                                })
+                                .unwrap_or("application/octet-stream".to_string());
+
+                            return Ok(DownloadResponse {
+                                filename: name.to_string(),
+                                content_type,
+                                etag,
+                                prefix,
+                                blob,
+                                range,
+                            }
+                            .into_http_response());
                         }
                     }
                     ("upload", &Method::POST) => {
@@ -244,7 +298,9 @@ impl ParseHttp for Server {
                             access_token.assert_allows_oauth_scopes(OAuthScopes::INTEROPERABLE)?;
 
                         if let Some(account_id) = path.next().and_then(|p| Id::from_str(p).ok()) {
-                            access_token.assert_is_member(account_id)?;
+                            access_token
+                                .assert_is_member(account_id)
+                                .map_err(|err| err.details(UPLOAD_OWN_ACCOUNT_ONLY))?;
 
                             return match fetch_body(
                                 &mut req,
@@ -558,6 +614,32 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            "scim" => {
+                let (_in_flight, access_token) = if req.authorization().is_some() {
+                    match self.authenticate_headers(&req, &session).await {
+                        Ok(auth) => (auth.in_flight, Some(auth.access_token)),
+                        Err(err) => {
+                            let response =
+                                scim::error::Error::from(err).into_response(session.session_id);
+                            return Ok(response);
+                        }
+                    }
+                } else if let Err(err) = self
+                    .is_http_anonymous_request_allowed(session.remote_ip)
+                    .await
+                {
+                    return Ok(scim::error::Error::from(err).into_response(session.session_id));
+                } else {
+                    (None, None)
+                };
+
+                return Ok(Box::pin(self.handle_scim_request(req, session, access_token)).await);
+            }
+            // SPDX-SnippetEnd
             "api" => {
                 // Allow CORS preflight requests
                 if req.method() == Method::OPTIONS {
@@ -602,7 +684,6 @@ impl ParseHttp for Server {
                     && req.method() == Method::GET
                     && path.next().unwrap_or_default() == "rsvp"
                 {
-
                     return Ok(HttpResponse::new(StatusCode::OK)
                         .with_content_type("text/html; charset=utf-8")
                         .with_header(CONTENT_ENCODING, "gzip")
@@ -696,6 +777,27 @@ impl ParseHttp for Server {
                         });
                 }
             }
+            "branding" if req.method() == Method::GET => {
+                self.is_http_anonymous_request_allowed(session.remote_ip)
+                    .await?;
+
+                match path.next() {
+                    None | Some("") => return self.handle_branding_request(&req).await,
+                    // SPDX-SnippetBegin
+                    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+                    // SPDX-License-Identifier: LicenseRef-SEL
+                    #[cfg(feature = "enterprise")]
+                    Some("image") => {
+                        if let (Some(key), Some(field), Some(hash), None) =
+                            (path.next(), path.next(), path.next(), path.next())
+                        {
+                            return self.handle_branding_image(key, field, hash).await;
+                        }
+                    }
+                    // SPDX-SnippetEnd
+                    _ => (),
+                }
+            }
             "robots.txt" => {
                 // Limit anonymous requests
                 self.is_http_anonymous_request_allowed(session.remote_ip)
@@ -761,6 +863,17 @@ impl ParseHttp for Server {
                 }
                 _ => (),
             },
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            "logo" if self.is_enterprise_edition() => {
+                self.is_http_anonymous_request_allowed(session.remote_ip)
+                    .await?;
+
+                return self.handle_logo_request(&req).await;
+            }
+            // SPDX-SnippetEnd
             "form" => {
                 if let Some(form) = &self.core.network.contact_form {
                     match *req.method() {
@@ -813,9 +926,13 @@ impl ParseHttp for Server {
                             return Ok(response);
                         }
                     };
-                    return self
-                        .handle_exchange_request(req, endpoint, access_token, &session)
-                        .await;
+                    return Box::pin(self.handle_exchange_request(
+                        req,
+                        endpoint,
+                        access_token,
+                        &session,
+                    ))
+                    .await;
                 }
                 if path.next().is_none() {
                     if let Some((content_type, body)) = external

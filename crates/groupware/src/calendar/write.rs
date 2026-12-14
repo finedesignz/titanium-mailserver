@@ -22,7 +22,8 @@ use super::{
     },
 };
 use crate::{
-    DestroyArchive,
+    DestroyArchive, Disposal,
+    cache::GroupwareCache,
     scheduling::{
         ItipError, ItipMessages,
         event_create::{itip_create, itip_unscheduled_update},
@@ -38,6 +39,7 @@ use calcard::{
 use common::{
     ArchivedDavName, DavName, GroupwareResources, Server,
     auth::{AccessToken, AccountInfo},
+    storage::metadata::ContainerCleanup,
 };
 use compact_str::ToCompactString;
 use registry::schema::enums::{Permission, StorageQuota};
@@ -257,6 +259,7 @@ impl EventWriter<'_> {
         }
 
         let (uid, component) = validate_ical(&ical)?;
+        let mut changed_uid = None;
         if event.inner.uid.as_str() != uid {
             if uid_change == UidChange::Refuse
                 || itip != ItipMode::Suppress
@@ -267,9 +270,16 @@ impl EventWriter<'_> {
                     resources.format_resource_path_by_parent(document_id, stored.calendar_id),
                 ));
             }
-            for calendar_id in event.inner.names.iter().map(ArchivedDavName::parent_id) {
+            let calendar_ids = event
+                .inner
+                .names
+                .iter()
+                .map(ArchivedDavName::parent_id)
+                .collect::<Vec<_>>();
+            for &calendar_id in &calendar_ids {
                 assert_unique_uid(resources, access_token, account_id, calendar_id, Some(uid))?;
             }
+            changed_uid = Some((uid.to_string(), calendar_ids));
         }
         SupportedComponents::fetch(server, account_id, stored.calendar_id)
             .await?
@@ -616,11 +626,18 @@ impl EventWriter<'_> {
                 .queue(&mut batch)
                 .caused_by(trc::location!())?;
         }
-        let change_id = server
-            .commit_batch(batch)
-            .await
-            .caused_by(trc::location!())?
-            .change_id(account_id, SyncCollection::Calendar);
+        let change_id = match server.commit_batch(batch).await {
+            Ok(assigned_ids) => assigned_ids.change_id(account_id, SyncCollection::Calendar),
+            Err(err) => {
+                return Err(match changed_uid {
+                    Some((uid, calendar_ids)) => {
+                        self.current_uid_conflict(err, &calendar_ids, &uid, Some(document_id), None)
+                            .await
+                    }
+                    None => EventWriteError::Store(err.caused_by(trc::location!())),
+                });
+            }
+        };
 
         Ok(EventWrite::Written(WrittenEvent {
             document_id,
@@ -857,6 +874,24 @@ impl EventWriter<'_> {
             event.schedule_tag = replaced.as_ref().and_then(|replaced| replaced.schedule_tag);
         }
         let schedule_tag = event.schedule_tag;
+        let replaced_id = replaced
+            .as_ref()
+            .map(|replaced| replaced.deletion.document_id);
+        let created_name = event
+            .names
+            .first()
+            .map(|name| name.name.clone())
+            .unwrap_or_default();
+        if let Some(replaced) = replaced {
+            Box::pin(self.destroy_into(
+                replaced.deletion,
+                replaced.delete_path,
+                false,
+                Disposal::Discard,
+                &mut batch,
+            ))
+            .await?;
+        }
         let etag = event
             .insert(
                 content,
@@ -873,14 +908,21 @@ impl EventWriter<'_> {
                 .queue(&mut batch)
                 .caused_by(trc::location!())?;
         }
-        if let Some(replaced) = replaced {
-            Box::pin(self.destroy_into(replaced.deletion, replaced.delete_path, false, &mut batch))
-                .await?;
-        }
-        let assigned_ids = server
-            .commit_batch(batch)
-            .await
-            .caused_by(trc::location!())?;
+        let assigned_ids = match server.commit_batch(batch).await {
+            Ok(assigned_ids) => assigned_ids,
+            Err(err) => {
+                let (uid, _) = validate_ical(&submitted_ical)?;
+                return Err(self
+                    .current_uid_conflict(
+                        err,
+                        &[calendar_id],
+                        uid,
+                        replaced_id,
+                        Some(&created_name),
+                    )
+                    .await);
+            }
+        };
 
         Ok(WrittenEvent {
             document_id: assigned_ids.slot(slot),
@@ -889,6 +931,48 @@ impl EventWriter<'_> {
             schedule_tag,
             serves_submitted,
         })
+    }
+
+    async fn current_uid_conflict(
+        &self,
+        err: trc::Error,
+        calendar_ids: &[u32],
+        uid: &str,
+        replaced: Option<u32>,
+        created_name: Option<&str>,
+    ) -> EventWriteError {
+        if err.is_assertion_failure()
+            && let Ok(current) = self
+                .server
+                .fetch_current_groupware_resources(
+                    self.access_token.account_id(),
+                    self.account_id,
+                    SyncCollection::Calendar,
+                )
+                .await
+            && !created_name.is_some_and(|name| {
+                calendar_ids.iter().any(|&calendar_id| {
+                    current
+                        .child_named(calendar_id, name)
+                        .is_some_and(|child_id| Some(child_id) != replaced)
+                })
+            })
+            && let Some(conflict) = calendar_ids.iter().find_map(|&calendar_id| {
+                unique_uid_except(
+                    &current,
+                    self.access_token,
+                    self.account_id,
+                    calendar_id,
+                    uid,
+                    replaced,
+                )
+                .err()
+            })
+        {
+            conflict
+        } else {
+            EventWriteError::Store(err.caused_by(trc::location!()))
+        }
     }
 
     pub async fn prepare_delete(
@@ -993,8 +1077,14 @@ impl EventWriter<'_> {
             return Err(EventWriteError::ScheduleTagMismatch);
         }
         let mut batch = BatchBuilder::new();
-        self.destroy_into(deletion, delete_path, self.sends_itip(itip), &mut batch)
-            .await?;
+        self.destroy_into(
+            deletion,
+            delete_path,
+            self.sends_itip(itip),
+            Disposal::Archive,
+            &mut batch,
+        )
+        .await?;
         self.server
             .commit_batch(batch)
             .await
@@ -1007,6 +1097,7 @@ impl EventWriter<'_> {
         deletion: EventDeletion,
         delete_path: Option<String>,
         send_itip: bool,
+        disposal: Disposal,
         batch: &mut BatchBuilder,
     ) -> EventWriteResult<()> {
         let server = self.server;
@@ -1040,15 +1131,19 @@ impl EventWriter<'_> {
                 .caused_by(trc::location!())?;
         }
         DestroyArchive(event)
-            .delete(
+            .delete_from_calendar(
                 server,
                 self.account_info,
                 account_id,
                 document_id,
                 calendar_id,
                 content,
+                &mut AlarmTasks::None,
                 delete_path,
                 send_itip,
+                &mut DefaultAlertsResolver::default(),
+                &ContainerCleanup::empty(Collection::CalendarEvent),
+                disposal,
                 batch,
             )
             .await

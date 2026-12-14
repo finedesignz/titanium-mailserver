@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -350,7 +350,14 @@ impl RopContext<'_, '_> {
         };
         let allowed = |tag: PropTag| filter.is_none_or(|filter| filter.allows(tag));
         let access = if matches!(filter, Some(TagFilter::Include(_))) && allowed(tags::ACCESS) {
-            Some(self.view_rights(mailbox_id).await?.of(node).access())
+            let access_token = self.request.access_token;
+            Some(
+                self.view_rights(mailbox_id)
+                    .await?
+                    .of(node)
+                    .restrict(access_token, entry)
+                    .access(),
+            )
         } else {
             None
         };

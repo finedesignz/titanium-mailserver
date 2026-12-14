@@ -1,7 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
  *
- * SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-SEL
+ * SPDX-License-Identifier: AGPL-3.0-only
  */
 
 use super::{
@@ -13,8 +13,9 @@ use super::{
     object_row::{
         carried_properties, carry_message_class, carry_resend, category_names, encode_key,
         encode_property, flag_status_key, is_carried, is_carried_value, is_category,
-        is_flag_complete, resend_key, set_resend,
+        is_flag_complete, push_native_body, resend_key, set_resend,
     },
+    recipient_order::push_recipient_order,
     write::drop_unsaved_attachments,
 };
 use crate::{
@@ -63,11 +64,11 @@ use exchange_proto::{
     ids::Eid,
     mapi::{
         ErrorCode,
-        prop::{OwnedPropValue, PropId, PropKeyRef, PropType, tags},
+        prop::{OwnedPropValue, PropId, PropKey, PropKeyRef, PropType, tags},
         rop::{DecodedRop, requests::SaveChangesMessage, responses::SaveChangesMessageResponse},
     },
 };
-use groupware::{cache::GroupwareCache, calendar::CalendarEventContent};
+use groupware::calendar::CalendarEventContent;
 use jiff::Timestamp;
 use mail_parser::{Message, MessageParser};
 use smallvec::SmallVec;
@@ -75,7 +76,7 @@ use std::{borrow::Cow, str, sync::Arc};
 use store::write::{BatchBuilder, PendingId};
 use trc::{AddContext, EventType, LimitEvent};
 use types::{
-    collection::{Collection, SyncCollection},
+    collection::Collection,
     field::CalendarEventField,
     keyword::{ANSWERED, DRAFT, FLAGGED, FORWARDED, Keyword, SEEN},
     type_state::DataType,
@@ -590,10 +591,14 @@ impl RopContext<'_, '_> {
         }
         let server = self.request.server;
         let Some(document_id) = server
-            .fetch_groupware_resources(account_id, account_id, SyncCollection::Calendar)
+            .document_ids_matching(
+                account_id,
+                Collection::CalendarEvent,
+                CalendarEventField::Uid,
+                uid.as_bytes(),
+            )
             .await
             .caused_by(trc::location!())?
-            .uid_matches(uid)
             .min()
         else {
             return Ok(None);
@@ -774,7 +779,7 @@ impl RopContext<'_, '_> {
             }
         });
         let status_touched = staged.flags_touched.contains(tags::FLAG_STATUS);
-        let content = staged.content.clone();
+        let mut content = staged.content.clone();
         let categories_touched = staged.categories_touched;
         let representing = staged.representing_touched;
         let mut keys = match &staged.touched {
@@ -784,6 +789,16 @@ impl RopContext<'_, '_> {
             Touched::Keys(keys) => Some(keys.clone()),
             Touched::Structure => None,
         };
+        let stored = self.stored_content(message).await?;
+        let superseded = superseded_bodies(&content.props, &stored.props, keys.as_deref());
+        if !superseded.is_empty() {
+            let staged = self.staged_message(message)?;
+            let props = &mut Arc::make_mut(&mut staged.content).props;
+            for id in superseded {
+                props.remove_any(PropKeyRef::Tag(id));
+            }
+            content = staged.content.clone();
+        }
         let categories = if categories_touched {
             let view = self.mailbox(message.mailbox_id).await?;
             let document_id = view.email_document(container, base.id);
@@ -803,7 +818,6 @@ impl RopContext<'_, '_> {
         } else {
             None
         };
-        let stored = self.stored_content(message).await?;
         if let Some(keys) = &mut keys {
             if status_touched && is_flag_complete(&content.props) != is_flag_complete(&stored.props)
             {
@@ -1144,6 +1158,28 @@ fn is_body(key: PropKeyRef<'_>) -> bool {
     matches!(key, PropKeyRef::Tag(id) if id == tags::HTML.id() || BODY_SOURCES.contains(&id))
 }
 
+fn superseded_bodies(
+    content: &ContentBag,
+    stored: &ContentBag,
+    touched: Option<&[PropKey]>,
+) -> SmallVec<[PropId; 2]> {
+    let rtf = PropKeyRef::Tag(tags::RTF_COMPRESSED.id());
+    let new_rtf = matches!(content.get_any(rtf), Some(OwnedPropValue::Binary(bytes)) if !bytes.is_empty())
+        && content.get_any(rtf) != stored.get_any(rtf);
+    if !new_rtf {
+        return SmallVec::new();
+    }
+    [tags::BODY.id(), tags::HTML.id()]
+        .into_iter()
+        .filter(|&id| {
+            let key = PropKeyRef::Tag(id);
+            content.get_any(key).is_some()
+                && content.get_any(key) == stored.get_any(key)
+                && touched.is_none_or(|touched| !touched.iter().any(|t| t.as_ref() == key))
+        })
+        .collect()
+}
+
 fn filtered_props(props: &ContentBag, keep: impl Fn(PropKeyRef<'_>) -> bool) -> ContentBag {
     let mut out = ContentBag::new();
     for (key, value) in props.iter().filter(|(key, _)| keep(key.as_ref())) {
@@ -1186,7 +1222,9 @@ fn carried_object(
         derived.text(tags::MESSAGE_CLASS.id()),
     );
     carry_resend(&mut properties, &content.props);
+    push_native_body(&mut properties, &content.props);
     push_attachment_properties(account_id, content, max_size, &mut properties);
+    push_recipient_order(content, &mut properties);
     ExchangeObject {
         properties,
         conflict: None,

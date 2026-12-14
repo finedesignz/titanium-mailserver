@@ -5,7 +5,13 @@
  */
 
 use super::{ArchivedContactCard, ArchivedContactCardContent, ContactCard, ContactCardContent};
-use crate::DestroyArchive;
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use crate::SizeWriter;
+// SPDX-SnippetEnd
+use crate::{DestroyArchive, cache::GroupwareCache};
 use calcard::vcard::{VCard, VCardProperty, VCardValue};
 use common::{DavName, GroupwareResources, Server, auth::AccessToken};
 use registry::schema::enums::StorageQuota;
@@ -119,6 +125,7 @@ impl CardWriter<'_> {
         let card = stored.card()?;
         let content = stored.content()?;
 
+        let mut added_uid = None;
         let restored_uid = match (
             content.inner.card.uid().filter(|uid| !uid.is_empty()),
             vcard.uid().filter(|uid| !uid.is_empty()),
@@ -126,10 +133,20 @@ impl CardWriter<'_> {
             (Some(stored_uid), Some(uid)) if is_same_uid(stored_uid, uid) => {
                 (stored_uid != uid).then_some(stored_uid)
             }
-            (None, uid) => {
-                assert_unique_uid(self.resources, stored.addressbook_id, uid)?;
+            (None, Some(uid)) => {
+                let addressbook_ids = card
+                    .inner
+                    .names
+                    .iter()
+                    .map(|name| name.parent_id.to_native())
+                    .collect::<Vec<_>>();
+                for &addressbook_id in &addressbook_ids {
+                    assert_unique_uid(self.resources, addressbook_id, Some(uid))?;
+                }
+                added_uid = Some((uid.to_string(), addressbook_ids));
                 None
             }
+            (None, None) => None,
             _ => {
                 return Err(CardWriteError::UidChanged(
                     self.resources
@@ -153,6 +170,20 @@ impl CardWriter<'_> {
         let new_content = ContactCardContent { card: vcard };
 
         let account = server.account(account_id).await?;
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        let extra_bytes =
+            (SizeWriter::vcard(&new_content.card, server.core.groupware.vcard_version) as u64)
+                .saturating_sub(u32::from(card.inner.size) as u64);
+        #[cfg(feature = "enterprise")]
+        if extra_bytes > 0 {
+            server
+                .has_available_tenant_quota(&account, extra_bytes)
+                .await?;
+        }
+        // SPDX-SnippetEnd
 
         let mut batch = BatchBuilder::new();
         batch.with_account_id(account_id);
@@ -170,11 +201,18 @@ impl CardWriter<'_> {
                 &mut batch,
             )
             .caused_by(trc::location!())?;
-        let change_id = server
-            .commit_batch(batch)
-            .await
-            .caused_by(trc::location!())?
-            .change_id(account_id, SyncCollection::AddressBook);
+        let change_id = match server.commit_batch(batch).await {
+            Ok(assigned_ids) => assigned_ids.change_id(account_id, SyncCollection::AddressBook),
+            Err(err) => {
+                return Err(match &added_uid {
+                    Some((uid, addressbook_ids)) => {
+                        self.current_uid_conflict(err, addressbook_ids, Some(uid), None)
+                            .await
+                    }
+                    None => CardWriteError::Store(err.caused_by(trc::location!())),
+                });
+            }
+        };
 
         Ok(WrittenCard {
             document_id,
@@ -194,14 +232,32 @@ impl CardWriter<'_> {
         let account_id = self.account_id;
         let resources = self.resources;
 
-        assert_unique_uid(resources, new.addressbook_id, input.vcard.uid())?;
+        let uid = input.vcard.uid();
+        assert_unique_uid(resources, new.addressbook_id, uid)?;
+        let uid = uid.filter(|uid| !uid.is_empty()).map(str::to_string);
 
         let account = server.account(account_id).await?;
         server.assert_object_quota(&account, StorageQuota::MaxContactCards, 1, || {
             resources.resources.count(false)
         })?;
 
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        {
+            let size = input.size.unwrap_or_else(|| {
+                SizeWriter::vcard(&input.vcard, server.core.groupware.vcard_version)
+            });
+            if size != 0 {
+                server
+                    .has_available_tenant_quota(&account, size as u64)
+                    .await?;
+            }
+        }
+        // SPDX-SnippetEnd
 
+        let created_name = input.name.clone();
         let card = ContactCard {
             names: vec![DavName {
                 name: input.name,
@@ -226,10 +282,19 @@ impl CardWriter<'_> {
                 &mut batch,
             )
             .caused_by(trc::location!())?;
-        let assigned_ids = server
-            .commit_batch(batch)
-            .await
-            .caused_by(trc::location!())?;
+        let assigned_ids = match server.commit_batch(batch).await {
+            Ok(assigned_ids) => assigned_ids,
+            Err(err) => {
+                return Err(self
+                    .current_uid_conflict(
+                        err,
+                        &[new.addressbook_id],
+                        uid.as_deref(),
+                        Some(&created_name),
+                    )
+                    .await);
+            }
+        };
 
         Ok(WrittenCard {
             document_id: assigned_ids.slot(slot),
@@ -237,6 +302,37 @@ impl CardWriter<'_> {
             change_id: assigned_ids.change_id(account_id, SyncCollection::AddressBook),
             serves_submitted: true,
         })
+    }
+
+    async fn current_uid_conflict(
+        &self,
+        err: trc::Error,
+        addressbook_ids: &[u32],
+        uid: Option<&str>,
+        created_name: Option<&str>,
+    ) -> CardWriteError {
+        if let Some(uid) = uid.filter(|_| err.is_assertion_failure())
+            && let Ok(current) = self
+                .server
+                .fetch_current_groupware_resources(
+                    self.access_token.account_id(),
+                    self.account_id,
+                    SyncCollection::AddressBook,
+                )
+                .await
+            && !created_name.is_some_and(|name| {
+                addressbook_ids
+                    .iter()
+                    .any(|&addressbook_id| current.child_named(addressbook_id, name).is_some())
+            })
+            && let Some(conflict) = addressbook_ids.iter().find_map(|&addressbook_id| {
+                assert_unique_uid(&current, addressbook_id, Some(uid)).err()
+            })
+        {
+            conflict
+        } else {
+            CardWriteError::Store(err.caused_by(trc::location!()))
+        }
     }
 
     pub async fn prepare_delete(

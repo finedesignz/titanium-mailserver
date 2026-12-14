@@ -28,15 +28,12 @@ use utils::outbound::{OutboundError, OutboundPolicy};
 const MAX_HOSTNAME_LEN: usize = 253;
 const MAX_LABEL_LEN: usize = 63;
 
-#[cfg_attr(not(feature = "enterprise"), allow(unused_variables))]
 pub(crate) async fn validate_domain(
     set: &RegistrySetResponse<'_>,
     domain: &mut Domain,
     old_domain: Option<&Domain>,
-    outbound_policy: OutboundPolicy,
     tasks: &mut Vec<Task>,
 ) -> ValidationResult {
-
     let response = ObjectResponse::default();
 
     // Validate DKIM selector template
@@ -159,6 +156,21 @@ pub(crate) async fn validate_domain(
         {
             update_records.push(DnsRecordType::Dkim2Policy);
         }
+        if let DnsManagement::Automatic(new) = &domain.dns_management
+            && let Some(previous) = old_domain
+            && let DnsManagement::Automatic(old) = &previous.dns_management
+        {
+            let target_changed = new.dns_server_id != old.dns_server_id
+                || new.origin.as_deref().unwrap_or(&domain.name)
+                    != old.origin.as_deref().unwrap_or(&previous.name);
+            for &record in new.publish_records.iter() {
+                if (target_changed || !old.publish_records.contains(&record))
+                    && !update_records.contains(&record)
+                {
+                    update_records.push(record);
+                }
+            }
+        }
         if !update_records.is_empty() {
             tasks.push(Task::DnsManagement(TaskDnsManagement {
                 domain_id: Id::default(),
@@ -231,6 +243,14 @@ fn is_issuable_name(name: &str, domain: &Domain) -> bool {
                 && psl::domain(hostname.as_bytes()).is_some_and(|d| d.suffix().typ().is_some())))
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+fn tenant_id(domain: &Domain) -> Option<Id> {
+    domain.member_tenant_id
+}
+// SPDX-SnippetEnd
 
 #[cfg(not(feature = "enterprise"))]
 fn tenant_id(_domain: &Domain) -> Option<Id> {
