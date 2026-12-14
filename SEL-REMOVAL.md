@@ -85,3 +85,29 @@ Deleted paths (68):
 - crates/store/src/backend/composite/sharded_blob.rs
 - crates/store/src/backend/composite/sharded_lookup.rs
 
+## Strip of v1.2.4
+
+- Upstream commit: efe45e298babd96a7c20118bdb465990ff73a754
+- ossify.py blob (pinned): 5e2a605118bcaa0ad0f8d79cb0d426ed0153a044
+- Files deleted by ossify.py: 12
+- Crate roots emptied by ossify.py: 0
+- SEL snippets removed: 1962 from 47 files
+- Crate directories removed by strip-cargo.py: none
+- Non-.rs paths removed (EXTRA_SEL_PATHS): none
+- Files edited by strip-cargo.py: crates/common/Cargo.toml, crates/dav-proto/Cargo.toml, crates/directory/Cargo.toml, crates/http/Cargo.toml, crates/main/Cargo.toml, crates/smtp/Cargo.toml, Cargo.lock
+
+Deleted paths (12):
+
+- crates/common/src/enterprise/alerts/channel.rs
+- crates/common/src/enterprise/alerts/mod.rs
+- crates/common/src/enterprise/alerts/send.rs
+- crates/common/src/enterprise/archive.rs
+- crates/common/src/enterprise/brand/image.rs
+- crates/common/src/enterprise/brand/mod.rs
+- crates/common/src/enterprise/brand/raster.rs
+- crates/groupware/src/archive.rs
+- crates/jmap/src/registry/mapping/alert.rs
+- crates/store/src/backend/composite/mirrored_blob/health.rs
+- crates/store/src/backend/composite/mirrored_blob/mod.rs
+- crates/store/src/backend/composite/mirrored_blob/repair.rs
+

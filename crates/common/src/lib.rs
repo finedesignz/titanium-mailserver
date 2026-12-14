@@ -11,12 +11,6 @@ use crate::brand::BrandCache;
 use crate::manager::application::WebApplications;
 use crate::network::asn::AsnGeoLookupData;
 use crate::network::memory::MemoryBudget;
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-#[cfg(feature = "enterprise")]
-use crate::auth::TenantCache;
-// SPDX-SnippetEnd
 use crate::{
     auth::{AccountCache, DomainCache, EmailCache, MailingListCache, RoleCache},
     cache::{
@@ -97,14 +91,6 @@ pub mod sharing;
 pub mod storage;
 pub mod telemetry;
 
-// SPDX-SnippetBegin
-// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-// SPDX-License-Identifier: LicenseRef-SEL
-
-#[cfg(feature = "enterprise")]
-pub mod enterprise;
-
-// SPDX-SnippetEnd
 
 pub use psl;
 
@@ -245,12 +231,6 @@ pub struct Caches {
     pub domains: Cache<u32, Arc<DomainCache>>,
     pub accounts: Cache<u32, Arc<AccountCache>>,
     pub roles: Cache<u32, Arc<RoleCache>>,
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub tenants: Cache<u32, Arc<TenantCache>>,
-    // SPDX-SnippetEnd
     pub lists: Cache<u32, Arc<MailingListCache>>,
 
     pub dkim_signers: Cache<u32, Arc<DkimSigners>>,
@@ -645,12 +625,6 @@ pub struct Core {
     pub metrics: Metrics,
     pub blob: BlobConfig,
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub enterprise: Option<enterprise::Enterprise>,
-    // SPDX-SnippetEnd
 }
 
 pub trait BuildServer {

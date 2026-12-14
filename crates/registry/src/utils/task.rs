@@ -126,14 +126,6 @@ impl Task {
                     | TaskStoreMaintenanceType::ResetUserQuotas,
                     _,
                 ) => Some((task.maintenance_type.to_id(), u64::MAX)),
-                // SPDX-SnippetBegin
-                // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-                // SPDX-License-Identifier: LicenseRef-SEL
-                #[cfg(feature = "enterprise")]
-                (TaskStoreMaintenanceType::RepairBlobMirror, _) => {
-                    Some((task.maintenance_type.to_id(), u64::MAX))
-                }
-                // SPDX-SnippetEnd
                 _ => None,
             },
             Task::SpamFilterMaintenance(task) => match task.maintenance_type {
