@@ -8,6 +8,7 @@ use super::{
     CLIENT_ID_MAX_LEN,
     cimd::{CimdClient, CimdError},
     client_id::{CLIENT_ID_HEADER, ClientMeta, decode_client_id},
+    pages::{PAGES_CLIENT_NAME, PagesClient, PagesClientId},
     registration::{
         is_safe_redirect_target, post_logout_redirect_uri_matches, redirect_uri_matches,
     },
@@ -23,7 +24,7 @@ use registry::schema::{
     prelude::{ObjectType, Property, UTCDateTime},
     structs::OAuthClient,
 };
-use std::net::IpAddr;
+use std::{borrow::Cow, net::IpAddr, slice};
 use trc::AddContext;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +65,7 @@ pub enum ResolvedClient {
     Registered(Box<OAuthClient>),
     RegisteredApplication(Box<OAuthClient>),
     Application(ApplicationClient),
+    Pages(PagesClient),
     Cimd(Option<Box<CimdClient>>),
 }
 
@@ -102,6 +104,12 @@ impl Server {
                     .recognize_client(client_id, policy)
             }) {
                 return Ok(Ok(ResolvedClient::Application(app)));
+            } else if let Some(id) = PagesClientId::parse(client_id) {
+                return Ok(self
+                    .pages_client(id, ctx.origin)
+                    .await?
+                    .map(ResolvedClient::Pages)
+                    .ok_or(ClientRejection::Unknown));
             }
 
             match self.registered_oauth_client(client_id).await? {
@@ -131,6 +139,14 @@ impl Server {
     }
 
     fn registered_client(&self, client: Box<OAuthClient>) -> ResolvedClient {
+        // SPDX-SnippetBegin
+        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+        // SPDX-License-Identifier: LicenseRef-SEL
+        #[cfg(feature = "enterprise")]
+        if client.member_tenant_id.is_some() {
+            return ResolvedClient::Registered(client);
+        }
+        // SPDX-SnippetEnd
         if self
             .inner
             .data
@@ -151,6 +167,7 @@ impl Server {
     ) -> trc::Result<bool> {
         if client_id.len() > CLIENT_ID_MAX_LEN
             || client_id.starts_with(CLIENT_ID_HEADER)
+            || PagesClientId::parse(client_id).is_some()
             || !is_safe_redirect_target(uri)
         {
             return Ok(false);
@@ -307,6 +324,14 @@ impl RequestOrigin<'_> {
     }
 }
 
+pub fn issuer_for<'x>(url_https: &'x str, origin: RequestOrigin<'_>) -> Cow<'x, str> {
+    if !url_https.is_empty() && (origin.is_tls || !cfg!(feature = "dev_mode")) {
+        Cow::Borrowed(url_https)
+    } else {
+        Cow::Owned(format!("{}://{}", origin.scheme(), origin.authority))
+    }
+}
+
 impl ResolvedClient {
     pub fn kind(&self) -> OAuthClientKind {
         match self {
@@ -315,7 +340,7 @@ impl ResolvedClient {
             ResolvedClient::RegisteredApplication(_) | ResolvedClient::Application(_) => {
                 OAuthClientKind::FirstParty
             }
-            ResolvedClient::Cimd(_) => OAuthClientKind::MetadataDocument,
+            ResolvedClient::Pages(_) | ResolvedClient::Cimd(_) => OAuthClientKind::MetadataDocument,
         }
     }
 
@@ -329,18 +354,46 @@ impl ResolvedClient {
     }
 
     pub fn requires_consent(&self) -> bool {
-        !matches!(self, ResolvedClient::Application(_))
+        !matches!(
+            self,
+            ResolvedClient::Application(_) | ResolvedClient::Pages(_)
+        )
     }
 
     pub fn is_verified(&self) -> bool {
         match self {
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            ResolvedClient::Registered(client) => client.member_tenant_id.is_none(),
+            // SPDX-SnippetEnd
             #[cfg(not(feature = "enterprise"))]
             ResolvedClient::Registered(_) => true,
-            ResolvedClient::RegisteredApplication(_) | ResolvedClient::Application(_) => true,
+            ResolvedClient::RegisteredApplication(_)
+            | ResolvedClient::Application(_)
+            | ResolvedClient::Pages(_) => true,
             ResolvedClient::Stateless(_) | ResolvedClient::Cimd(_) => false,
         }
     }
 
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    pub fn allows_tenant(&self, tenant_id: Option<u32>) -> bool {
+        match self {
+            ResolvedClient::Registered(client) => client
+                .member_tenant_id
+                .is_none_or(|owner| tenant_id == Some(owner.document_id())),
+            ResolvedClient::Stateless(_)
+            | ResolvedClient::RegisteredApplication(_)
+            | ResolvedClient::Application(_)
+            | ResolvedClient::Pages(_)
+            | ResolvedClient::Cimd(_) => true,
+        }
+    }
+    // SPDX-SnippetEnd
 
     pub fn display_name(&self) -> Option<&str> {
         match self {
@@ -349,6 +402,7 @@ impl ResolvedClient {
                 client.description.as_deref()
             }
             ResolvedClient::Application(app) => app.client_name.as_deref(),
+            ResolvedClient::Pages(_) => Some(PAGES_CLIENT_NAME),
             ResolvedClient::Cimd(client) => client.as_ref()?.client_name.as_deref(),
         }
     }
@@ -362,7 +416,9 @@ impl ResolvedClient {
                     .filter(|logo| logo.starts_with(LOGO_DATA_URI_PREFIX))
             }
             ResolvedClient::Application(app) => app.logo_uri.as_deref(),
-            ResolvedClient::Stateless(_) | ResolvedClient::Cimd(_) => None,
+            ResolvedClient::Stateless(_) | ResolvedClient::Pages(_) | ResolvedClient::Cimd(_) => {
+                None
+            }
         }
     }
 
@@ -380,6 +436,7 @@ impl ResolvedClient {
                 client.redirect_uris.as_slice()
             }
             ResolvedClient::Application(app) => &app.redirect_uris,
+            ResolvedClient::Pages(client) => slice::from_ref(&client.redirect_uri),
             ResolvedClient::Cimd(Some(client)) => &client.redirect_uris,
             ResolvedClient::Cimd(None) => &[],
         }
@@ -398,6 +455,7 @@ impl ResolvedClient {
             ResolvedClient::RegisteredApplication(_) | ResolvedClient::Application(_) => {
                 return None;
             }
+            ResolvedClient::Pages(_) => return Some(OAuthScopes::OPENID),
             ResolvedClient::Stateless(meta) => meta.scopes,
             ResolvedClient::Registered(client) => {
                 let scopes = OAuthScopes::from_registry(client.scopes.iter());
@@ -432,6 +490,7 @@ impl ResolvedClient {
                 client.grant_types.contains(&grant)
             }
             ResolvedClient::Stateless(_) => true,
+            ResolvedClient::Pages(_) => grant == OAuthGrantType::AuthorizationCode,
             ResolvedClient::Application(_) | ResolvedClient::Cimd(_) => {
                 grant != OAuthGrantType::DeviceCode
             }

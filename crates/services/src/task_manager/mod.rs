@@ -135,6 +135,12 @@ impl TaskTypeLimits for TaskType {
             | TaskType::AccountMaintenance
             | TaskType::StoreMaintenance
             | TaskType::BlobRecode => 1,
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            TaskType::TenantMaintenance => 1,
+            // SPDX-SnippetEnd
             TaskType::SpamFilterMaintenance => 2,
             TaskType::CalendarAlarmEmail
             | TaskType::CalendarAlarmNotification
@@ -148,7 +154,16 @@ impl TaskTypeLimits for TaskType {
             | TaskType::DkimManagement
             | TaskType::DnsManagement
             | TaskType::ExternalPublicKeyMaintenance
-            | TaskType::ShareRevokeCleanup => manager::TASK_QUEUE_BUFFER,
+            | TaskType::ShareRevokeCleanup
+            | TaskType::BookingMessage
+            | TaskType::BookingTimeout
+            | TaskType::PollMessage => manager::TASK_QUEUE_BUFFER,
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            TaskType::RestoreArchivedItem => manager::TASK_QUEUE_BUFFER,
+            // SPDX-SnippetEnd
         }
     }
 
@@ -160,6 +175,12 @@ impl TaskTypeLimits for TaskType {
             | TaskType::BlobRecode
             | TaskType::ExternalPublicKeyMaintenance
             | TaskType::SpamFilterMaintenance => 1,
+            // SPDX-SnippetBegin
+            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+            // SPDX-License-Identifier: LicenseRef-SEL
+            #[cfg(feature = "enterprise")]
+            TaskType::TenantMaintenance | TaskType::RestoreArchivedItem => 1,
+            // SPDX-SnippetEnd
             TaskType::MergeThreads
             | TaskType::DmarcReport
             | TaskType::TlsReport
@@ -171,7 +192,10 @@ impl TaskTypeLimits for TaskType {
             | TaskType::ShareRevokeCleanup => 2,
             TaskType::CalendarAlarmEmail
             | TaskType::CalendarAlarmNotification
-            | TaskType::CalendarItipMessage => 4,
+            | TaskType::CalendarItipMessage
+            | TaskType::BookingMessage
+            | TaskType::BookingTimeout
+            | TaskType::PollMessage => 4,
         }
     }
 }

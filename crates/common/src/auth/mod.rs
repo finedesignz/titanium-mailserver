@@ -11,6 +11,12 @@ use crate::{
     network::limiter::AccountLimits,
     storage::{ObjectQuota, encryption::AccountEncryption},
 };
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+use crate::storage::TenantQuota;
+// SPDX-SnippetEnd
 use compact_str::CompactString;
 use directory::Credentials;
 use quick_cache::Equivalent;
@@ -32,6 +38,7 @@ pub mod access_token;
 pub mod active_script;
 pub mod authentication;
 pub mod credential;
+pub mod link_token;
 pub mod oauth;
 pub mod passkey;
 pub mod permissions;
@@ -66,6 +73,14 @@ pub enum EmailCache {
 pub struct DomainCache {
     pub names: Box<[Box<str>]>,
     pub id: u32,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    pub id_directory: Option<u32>,
+    #[cfg(feature = "enterprise")]
+    pub id_tenant: Option<u32>,
+    // SPDX-SnippetEnd
     pub catch_all: Option<Box<str>>,
     pub sub_addressing_custom: Option<Box<IfBlock>>,
     pub flags: u8,
@@ -76,13 +91,25 @@ pub const DOMAIN_FLAG_SUB_ADDRESSING: u8 = 1 << 1;
 pub const DOMAIN_FLAG_DKIM2_STRICT: u8 = 1 << 3;
 pub const DOMAIN_FLAG_DNS_MANAGED: u8 = 1 << 4;
 pub const DOMAIN_FLAG_SUB_ADDRESSING_LOCAL_LOOKUP: u8 = 1 << 5;
+pub const DOMAIN_FLAG_DISABLED: u8 = 1 << 6;
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+pub const DOMAIN_FLAG_SCIM_PROVISIONING: u8 = 1 << 2;
+// SPDX-SnippetEnd
 
 #[derive(Debug, Clone, Default)]
 pub struct AccountCache {
     pub name: Box<str>,
     pub id: u32,
     pub addresses: Box<[EmailAddress]>,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    pub id_tenant: Option<u32>,
+    // SPDX-SnippetEnd
     pub id_member_of: Box<[u32]>,
     pub quota_disk: u64,
     pub description: Option<Box<str>>,
@@ -131,6 +158,18 @@ pub struct MailingListCache {
     pub recipients: Arc<[Box<str>]>,
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+#[derive(Debug, Clone)]
+pub struct TenantCache {
+    pub id_roles: TinyVec<[u32; 3]>,
+    pub quota_disk: u64,
+    pub quota_objects: Option<Box<TenantQuota>>,
+    pub permissions: Option<Box<PermissionsGroup>>,
+}
+// SPDX-SnippetEnd
 
 #[derive(Debug, Clone, Default)]
 pub struct PermissionsGroup {
@@ -160,6 +199,12 @@ const _: () = assert!(size_of::<Option<TokenScope>>() <= 16);
 pub struct AccessTokenInner {
     pub(crate) account_id: u32,
     pub(crate) obj_size: u32,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    pub(crate) tenant_id: Option<u32>,
+    // SPDX-SnippetEnd
     pub(crate) member_of: Box<[u32]>,
     pub(crate) access_to: Box<[AccessTo]>,
     pub(crate) scopes: Box<[AccessScope]>,
@@ -196,6 +241,12 @@ pub struct AccountInfo {
 #[derive(Clone, Copy)]
 pub struct ChangedBy {
     pub account_id: u32,
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    pub tenant_id: Option<u32>,
+    // SPDX-SnippetEnd
 }
 
 pub struct AuthRequest {
@@ -302,6 +353,17 @@ impl CacheItemWeight for MailingListCache {
     }
 }
 
+// SPDX-SnippetBegin
+// SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+// SPDX-License-Identifier: LicenseRef-SEL
+#[cfg(feature = "enterprise")]
+impl CacheItemWeight for TenantCache {
+    fn weight(&self) -> u64 {
+        std::mem::size_of::<TenantCache>() as u64
+            + self.permissions.as_ref().map_or(0, |p| p.weight())
+    }
+}
+// SPDX-SnippetEnd
 
 impl CacheItemWeight for PermissionsGroup {
     fn weight(&self) -> u64 {
@@ -356,6 +418,15 @@ impl AccountCache {
         self.addresses.first().map(|address| address.domain_id)
     }
 
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    #[inline]
+    pub fn is_same_tenant(&self, access_token: &AccessToken) -> bool {
+        self.id_tenant == access_token.tenant_id()
+    }
+    // SPDX-SnippetEnd
 
     #[cfg(not(feature = "enterprise"))]
     #[inline]
@@ -369,6 +440,19 @@ impl DomainCache {
         self.names.first().map(|s| s.as_ref()).unwrap_or_default()
     }
 
+    pub fn is_enabled(&self) -> bool {
+        (self.flags & DOMAIN_FLAG_DISABLED) == 0
+    }
+
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[cfg(feature = "enterprise")]
+    #[inline]
+    pub fn is_same_tenant(&self, other: &DomainCache) -> bool {
+        self.id_tenant == other.id_tenant
+    }
+    // SPDX-SnippetEnd
 
     #[cfg(not(feature = "enterprise"))]
     #[inline]
@@ -376,4 +460,12 @@ impl DomainCache {
         true
     }
 
+    // SPDX-SnippetBegin
+    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
+    // SPDX-License-Identifier: LicenseRef-SEL
+    #[inline]
+    pub fn allows_scim_provisioning(&self) -> bool {
+        (self.flags & DOMAIN_FLAG_SCIM_PROVISIONING) != 0
+    }
+    // SPDX-SnippetEnd
 }

@@ -27,6 +27,7 @@ RUN mv "/build/target/$(cat /target.txt)/release" "/output"
 FROM docker.io/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 RUN export DEBIAN_FRONTEND=noninteractive && \
     apt-get update && \
+    apt-get upgrade -yq && \
     apt-get install -yq --no-install-recommends ca-certificates curl libcap2-bin && \
     rm -rf /var/lib/apt/lists/* && \
     groupadd -r -g 2000 stalwart && \
