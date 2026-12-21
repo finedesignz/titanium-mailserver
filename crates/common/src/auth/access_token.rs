@@ -618,14 +618,6 @@ impl AccessToken {
     }
 
     pub fn may_query_any_account(&self) -> bool {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if self.inner.tenant_id.is_some() {
-            return false;
-        }
-        // SPDX-SnippetEnd
         self.has_permission(Permission::SysAccountQuery)
     }
 

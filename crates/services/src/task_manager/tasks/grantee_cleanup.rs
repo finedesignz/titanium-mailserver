@@ -40,16 +40,6 @@ pub(crate) trait GranteeCleanupTask: Sync + Send {
         task: &TaskShareRevokeCleanup,
     ) -> impl Future<Output = trc::Result<()>> + Send;
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    fn revoke_cross_tenant_grants(
-        &self,
-        account_id: u32,
-        tenant_id: Option<u32>,
-    ) -> impl Future<Output = trc::Result<()>> + Send;
-    // SPDX-SnippetEnd
 }
 
 impl GranteeCleanupTask for Server {
@@ -140,90 +130,6 @@ impl GranteeCleanupTask for Server {
             .add_context(|err| err.account_id(owner_id).document_id(document_id))
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    async fn revoke_cross_tenant_grants(
-        &self,
-        account_id: u32,
-        tenant_id: Option<u32>,
-    ) -> trc::Result<()> {
-        use super::rebuild_shares::SHARED_COLLECTIONS;
-        use common::auth::ChangedBy;
-        use types::field::Field;
-
-        let received = self
-            .store()
-            .acl_query(AclQuery::HasAccess {
-                grant_account_id: account_id,
-            })
-            .await
-            .caused_by(trc::location!())?
-            .into_iter()
-            .filter(|item| item.to_account_id != account_id)
-            .map(|item| (item.to_account_id, item.to_collection, item.to_document_id))
-            .collect::<Vec<_>>();
-        purge_grantee(self, account_id, &received, |owner| {
-            owner.tenant_id() != tenant_id
-        })
-        .await?;
-
-        let mut given = Vec::new();
-        for collection in SHARED_COLLECTIONS {
-            self.archives(
-                account_id,
-                collection,
-                Field::ARCHIVE,
-                &(),
-                |document_id, archive| {
-                    if let Some(acls) = shared_acls(collection, &archive)? {
-                        given.extend(
-                            acls.iter()
-                                .map(|grant| u32::from(grant.account_id))
-                                .filter(|grantee_id| *grantee_id != account_id)
-                                .map(|grantee_id| (grantee_id, collection, document_id)),
-                        );
-                    }
-                    Ok(true)
-                },
-            )
-            .await
-            .caused_by(trc::location!())?;
-        }
-        given.sort_unstable_by_key(|(grantee_id, collection, document_id)| {
-            (*grantee_id, *collection as u8, *document_id)
-        });
-
-        let changed_by = ChangedBy {
-            account_id,
-            tenant_id,
-        };
-        for grantee_items in given.chunk_by(|a, b| a.0 == b.0) {
-            let Some(grantee_id) = grantee_items.first().map(|item| item.0) else {
-                continue;
-            };
-            let result = match self.try_account(grantee_id).await {
-                Ok(Some(grantee)) if grantee.tenant_id() != tenant_id => {
-                    GranteeCleanup::new(self, account_id, changed_by, Purge::Grantee(grantee_id))
-                        .run(
-                            grantee_items
-                                .iter()
-                                .map(|(_, collection, document_id)| (*collection, *document_id)),
-                        )
-                        .await
-                }
-                Ok(_) => Ok(()),
-                Err(err) => Err(err),
-            };
-            if let Err(err) = result {
-                skip_unless_transient(err.account_id(account_id).caused_by(trc::location!()))?;
-            }
-        }
-
-        Ok(())
-    }
-    // SPDX-SnippetEnd
 }
 
 async fn purge_grantee(

@@ -225,14 +225,6 @@ impl Security {
     }
 
     pub fn has_same_default_roles(&self, other: &Security) -> bool {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if self.default_role_ids_tenant != other.default_role_ids_tenant {
-            return false;
-        }
-        // SPDX-SnippetEnd
         self.default_role_ids_user == other.default_role_ids_user
             && self.default_role_ids_group == other.default_role_ids_group
             && self.default_role_ids_admin == other.default_role_ids_admin

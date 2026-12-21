@@ -70,15 +70,6 @@ impl Server {
         let challenge_type = acme_provider.challenge_type;
         let renew_before = acme_provider.renew_before;
         let reuse_key = acme_provider.reuse_key;
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let access = self.core.network.tenant_trusted_destinations.tenant_access(
-            acme_provider.member_tenant_id.is_some(),
-            OutboundTarget::Url(&acme_provider.directory),
-        );
-        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         let access = OutboundAccess::Policy(OutboundPolicy::Trusted);
         let request = AcmeRequestBuilder::new(acme_provider, access).await?;

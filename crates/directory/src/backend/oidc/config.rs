@@ -74,15 +74,6 @@ impl OpenIdDirectory {
             }
         };
 
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let outbound = trusted.tenant_access(
-            config.member_tenant_id.is_some(),
-            OutboundTarget::Url(&config.issuer_url),
-        );
-        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         let outbound = OutboundPolicy::Trusted.into();
 

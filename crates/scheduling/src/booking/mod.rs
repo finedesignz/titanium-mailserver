@@ -226,16 +226,6 @@ impl Scheduler<'_> {
     }
 
     pub(crate) async fn same_organization(&self, a: u32, b: u32) -> trc::Result<bool> {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        {
-            let a = self.account(a).await?;
-            let b = self.account(b).await?;
-            Ok(a.tenant_id() == b.tenant_id())
-        }
-        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         {
             let _ = (a, b);

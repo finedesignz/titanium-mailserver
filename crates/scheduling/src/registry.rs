@@ -667,12 +667,6 @@ async fn account_tenant(server: &Server, id: Id) -> trc::Result<Option<Option<u3
     let Some(account) = server.try_account(id.document_id()).await? else {
         return Ok(None);
     };
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    let tenant = account.id_tenant;
-    // SPDX-SnippetEnd
     #[cfg(not(feature = "enterprise"))]
     let tenant = {
         let _ = account;

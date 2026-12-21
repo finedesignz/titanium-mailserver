@@ -31,7 +31,6 @@ ahash = { version = "0.8" }
 aws-lc-rs = { version = "1" }
 
 [features]
-enterprise = ["utils/enterprise", "store/enterprise", "common/enterprise", "trc/enterprise", "registry/enterprise", "groupware/enterprise", "smtp/enterprise"]
 
 [dev-dependencies]
 

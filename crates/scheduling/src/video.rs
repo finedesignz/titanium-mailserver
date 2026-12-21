@@ -771,20 +771,6 @@ impl Scheduler<'_> {
         {
             return Ok(Some(provider));
         }
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        if let Some(tenant_id) = tenant_id
-            && let Some(tenant) = self
-                .load::<registry::schema::structs::Tenant>(Id::from(tenant_id))
-                .await?
-            && let Some(id) = tenant.object.default_video_provider_id
-            && let Some(provider) = self.usable_provider(id, Some(tenant_id)).await?
-        {
-            return Ok(Some(provider));
-        }
-        // SPDX-SnippetEnd
         match self.core.groupware.scheduling.default_video_provider_id {
             Some(id) => self.usable_provider(id, tenant_id).await,
             None => Ok(None),
@@ -809,14 +795,6 @@ impl Scheduler<'_> {
     }
 
     async fn account_tenant(&self, account_id: u32) -> trc::Result<Option<u32>> {
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        {
-            Ok(self.account(account_id).await?.tenant_id())
-        }
-        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         {
             let _ = account_id;

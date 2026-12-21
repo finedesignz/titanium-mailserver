@@ -216,22 +216,6 @@ impl TrustedDestinations {
         self.networks.is_empty() && self.hosts.is_empty()
     }
 
-    // SPDX-SnippetBegin
-    // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-    // SPDX-License-Identifier: LicenseRef-SEL
-    #[cfg(feature = "enterprise")]
-    pub fn tenant_access(
-        self: &Arc<Self>,
-        is_tenant: bool,
-        target: OutboundTarget<'_>,
-    ) -> OutboundAccess {
-        if is_tenant {
-            self.access_for(OutboundPolicy::PublicOnly, target)
-        } else {
-            OutboundAccess::Policy(OutboundPolicy::Trusted)
-        }
-    }
-    // SPDX-SnippetEnd
 
     pub fn access_for(
         self: &Arc<Self>,

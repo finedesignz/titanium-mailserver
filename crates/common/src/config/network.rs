@@ -397,20 +397,6 @@ impl Network {
                 )
             }),
             include_secrets: system.include_secrets,
-            // SPDX-SnippetBegin
-            // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-            // SPDX-License-Identifier: LicenseRef-SEL
-            #[cfg(feature = "enterprise")]
-            tenant_trusted_destinations: Arc::new(TrustedDestinations::parse(
-                system.tenant_trusted_destinations.iter().map(String::as_str),
-                |entry| {
-                    bp.build_warning(
-                        ObjectType::SystemSettings.singleton(),
-                        format!("Ignoring invalid tenant trusted destination {entry:?}"),
-                    )
-                },
-            )),
-            // SPDX-SnippetEnd
             #[cfg(not(feature = "enterprise"))]
             tenant_trusted_destinations: Arc::default(),
             info: NetworkInfo {

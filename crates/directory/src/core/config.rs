@@ -21,19 +21,6 @@ use utils::outbound::TrustedDestinations;
 impl Directories {
     pub async fn build(bp: &mut Bootstrap) -> Self {
         let mut directories = HashMap::default();
-        // SPDX-SnippetBegin
-        // SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>
-        // SPDX-License-Identifier: LicenseRef-SEL
-        #[cfg(feature = "enterprise")]
-        let trusted = Arc::new(TrustedDestinations::parse(
-            bp.setting_infallible::<SystemSettings>()
-                .await
-                .tenant_trusted_destinations
-                .iter()
-                .map(String::as_str),
-            |_| {},
-        ));
-        // SPDX-SnippetEnd
         #[cfg(not(feature = "enterprise"))]
         let trusted = Arc::<TrustedDestinations>::default();
 
