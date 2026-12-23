@@ -102,7 +102,10 @@ pub(crate) async fn task_set(
             | TaskType::DmarcReportWindow
             | TaskType::TlsReportWindow
             | TaskType::DestroyAccount
-            | TaskType::ShareRevokeCleanup => false,
+            | TaskType::ShareRevokeCleanup
+            | TaskType::BookingMessage
+            | TaskType::BookingTimeout
+            | TaskType::PollMessage => false,
         };
         if is_client_task {
             let mut index = IndexBuilder::default();

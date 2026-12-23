@@ -7,14 +7,19 @@
 use super::{
     ResolvedBrand,
     color::{BrandPalette, DEFAULT_PALETTE, HexColor},
-    text::{BrandLink, BrandTexts},
+    text::{BrandLink, BrandTexts, default_link_label},
 };
 use crate::{
-    config::groupware::CalendarTemplateVariable, i18n::locale_or_default,
+    DEFAULT_LOGO_BASE64,
+    config::groupware::CalendarTemplateVariable,
+    i18n::{Locale, locale_or_default},
     manager::application::Resource,
 };
 use bytes::Bytes;
+use mail_builder::headers::content_type::ContentType;
+use mail_builder::mime::{BodyPart, MimePart};
 use utils::template::Variables;
+
 
 pub enum EmailLogo {
     Square(Resource<Bytes>),
@@ -27,7 +32,8 @@ pub struct EmailBrand<'x> {
     pub texts: BrandTexts<'x>,
     pub logo: EmailLogo,
     links: Vec<BrandLink<'x>>,
-    powered_by: Option<&'static str>,
+    locale: &'static Locale,
+    show_powered_by: bool,
     colors: [(CalendarTemplateVariable, HexColor); 8],
 }
 
@@ -41,7 +47,8 @@ impl ResolvedBrand {
             texts,
             logo,
             links: self.links(lang).filter(|link| link.url.is_some()).collect(),
-            powered_by: (!self.hide_powered_by()).then(|| locale_or_default(lang).brand_powered_by),
+            locale: locale_or_default(lang),
+            show_powered_by: !self.hide_powered_by(),
             colors: email_colors(&palette),
         }
     }
@@ -84,7 +91,13 @@ impl<'x> EmailBrand<'x> {
                 CalendarTemplateVariable::Links,
                 self.links.iter().map(|link| {
                     [
-                        (CalendarTemplateVariable::Label, V::from(link.label)),
+                        (
+                            CalendarTemplateVariable::Label,
+                            V::from(
+                                link.label
+                                    .unwrap_or_else(|| default_link_label(link.kind, self.locale)),
+                            ),
+                        ),
                         (
                             CalendarTemplateVariable::Url,
                             V::from(link.url.unwrap_or_default()),
@@ -93,8 +106,11 @@ impl<'x> EmailBrand<'x> {
                 }),
             );
         }
-        if let Some(powered_by) = self.powered_by {
-            variables.insert_single(CalendarTemplateVariable::PoweredBy, V::from(powered_by));
+        if self.show_powered_by {
+            variables.insert_single(
+                CalendarTemplateVariable::PoweredBy,
+                V::from(self.locale.brand_powered_by),
+            );
         }
     }
 }
@@ -131,4 +147,22 @@ fn email_colors(palette: &BrandPalette) -> [(CalendarTemplateVariable, HexColor)
             palette.dark.tint_strong.hex(),
         ),
     ]
+}
+
+pub fn logo_part<'x>(logo: &'x EmailLogo, cid: &'x str) -> Option<MimePart<'x>> {
+    match logo {
+        EmailLogo::Square(resource) | EmailLogo::Wide(resource) => Some(MimePart::new(
+            ContentType::new(resource.content_type.as_ref()),
+            BodyPart::Binary(resource.contents[..].into()),
+        )),
+        EmailLogo::BuiltIn => Some(
+            MimePart::new(
+                ContentType::new("image/png"),
+                BodyPart::Binary(DEFAULT_LOGO_BASE64.as_bytes().into()),
+            )
+            .transfer_encoding("base64"),
+        ),
+        EmailLogo::Text => None,
+    }
+    .map(|part| part.inline().cid(cid))
 }

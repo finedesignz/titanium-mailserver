@@ -6,7 +6,7 @@
 
 // This file is auto-generated. Do not edit directly.
 
-pub const TOTAL_EVENT_COUNT: usize = 682;
+pub const TOTAL_EVENT_COUNT: usize = 693;
 pub const TOTAL_METRIC_COUNT: usize = 402;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -44,6 +44,7 @@ pub enum EventType {
     Queue(QueueEvent),
     Registry(RegistryEvent),
     Resource(ResourceEvent),
+    Scheduling(SchedulingEvent),
     SearchIndex(SearchIndexEvent),
     Security(SecurityEvent),
     Server(ServerEvent),
@@ -644,6 +645,22 @@ pub enum ResourceEvent {
     DownloadExternal = 371,
     ApplicationUpdated = 584,
     ApplicationUnpacked = 585,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u16)]
+pub enum SchedulingEvent {
+    BookingCreated = 682,
+    BookingConfirmed = 683,
+    BookingChanged = 684,
+    BookingExpired = 685,
+    PollCreated = 691,
+    PollFinalized = 686,
+    PollChanged = 687,
+    PollResponse = 688,
+    MessageFailed = 689,
+    RequestRefused = 690,
+    VideoProviderError = 692,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

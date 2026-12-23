@@ -9,7 +9,7 @@ mod stage;
 
 use crate::task_manager::outcome::Outcome;
 use cleanup::{GranteeCleanup, Purge};
-use common::Server;
+use common::{Server, auth::AccountCache};
 use email::mailbox::Mailbox;
 use groupware::{calendar::Calendar, contact::AddressBook, file::FileNode};
 use registry::schema::structs::TaskShareRevokeCleanup;
@@ -39,6 +39,7 @@ pub(crate) trait GranteeCleanupTask: Sync + Send {
         &self,
         task: &TaskShareRevokeCleanup,
     ) -> impl Future<Output = trc::Result<()>> + Send;
+
 }
 
 impl GranteeCleanupTask for Server {
@@ -73,36 +74,7 @@ impl GranteeCleanupTask for Server {
             items.dedup();
         }
 
-        for owner_items in items.chunk_by(|a, b| a.0 == b.0) {
-            let Some(owner_id) = owner_items.first().map(|item| item.0) else {
-                continue;
-            };
-
-            let result = match self.try_account(owner_id).await {
-                Ok(Some(owner)) => {
-                    GranteeCleanup::new(
-                        self,
-                        owner_id,
-                        owner.changed_by(),
-                        Purge::Grantee(grantee_id),
-                    )
-                    .run(
-                        owner_items
-                            .iter()
-                            .map(|(_, collection, document_id)| (*collection, *document_id)),
-                    )
-                    .await
-                }
-                Ok(None) => Ok(()),
-                Err(err) => Err(err),
-            };
-
-            if let Err(err) = result {
-                skip_unless_transient(err.account_id(owner_id).caused_by(trc::location!()))?;
-            }
-        }
-
-        Ok(())
+        purge_grantee(self, grantee_id, &items, |_| true).await
     }
 
     async fn share_revoke_cleanup(&self, task: &TaskShareRevokeCleanup) -> Outcome {
@@ -157,6 +129,45 @@ impl GranteeCleanupTask for Server {
             .await
             .add_context(|err| err.account_id(owner_id).document_id(document_id))
     }
+
+}
+
+async fn purge_grantee(
+    server: &Server,
+    grantee_id: u32,
+    items: &[(u32, Collection, u32)],
+    purges_owner: impl Fn(&AccountCache) -> bool,
+) -> trc::Result<()> {
+    for owner_items in items.chunk_by(|a, b| a.0 == b.0) {
+        let Some(owner_id) = owner_items.first().map(|item| item.0) else {
+            continue;
+        };
+
+        let result = match server.try_account(owner_id).await {
+            Ok(Some(owner)) if purges_owner(&owner) => {
+                GranteeCleanup::new(
+                    server,
+                    owner_id,
+                    owner.changed_by(),
+                    Purge::Grantee(grantee_id),
+                )
+                .run(
+                    owner_items
+                        .iter()
+                        .map(|(_, collection, document_id)| (*collection, *document_id)),
+                )
+                .await
+            }
+            Ok(_) => Ok(()),
+            Err(err) => Err(err),
+        };
+
+        if let Err(err) = result {
+            skip_unless_transient(err.account_id(owner_id).caused_by(trc::location!()))?;
+        }
+    }
+
+    Ok(())
 }
 
 pub(crate) fn shared_acls(

@@ -32,6 +32,10 @@ use store::{
     write::now,
 };
 use types::id::Id;
+#[cfg(feature = "enterprise")]
+use utils::outbound::OutboundTarget;
+#[cfg(not(feature = "enterprise"))]
+use utils::outbound::{OutboundAccess, OutboundPolicy};
 
 impl Server {
     pub async fn acme_renew(&self, domain_id: Id) -> AcmeResult<Vec<Task>> {
@@ -66,7 +70,9 @@ impl Server {
         let challenge_type = acme_provider.challenge_type;
         let renew_before = acme_provider.renew_before;
         let reuse_key = acme_provider.reuse_key;
-        let request = AcmeRequestBuilder::new(acme_provider).await?;
+        #[cfg(not(feature = "enterprise"))]
+        let access = OutboundAccess::Policy(OutboundPolicy::Trusted);
+        let request = AcmeRequestBuilder::new(acme_provider, access).await?;
         if let ObjectInner::AcmeProvider(stored) = &provider_object.inner {
             let meta = &request.directory.meta;
             if stored.account_hash_prefix != meta.account_hash_prefix

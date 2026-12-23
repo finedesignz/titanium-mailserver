@@ -79,6 +79,7 @@ impl Inner {
     }
 }
 
+
 #[derive(Debug, Default)]
 pub struct CacheInvalidationBuilder {
     changes: AHashSet<CacheInvalidation>,
@@ -397,6 +398,7 @@ impl CacheInvalidationBuilder {
             self.revoke_oauth_grants.push(account_id);
         }
     }
+
 
     pub fn with_invalidation(mut self, change: CacheInvalidation) -> Self {
         self.invalidate(change);
