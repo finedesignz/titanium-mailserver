@@ -18,7 +18,10 @@ use registry::schema::{
 use std::sync::Arc;
 use trc::AddContext;
 use types::id::Id;
-use utils::{map::vec_map::VecMap, outbound::OutboundPolicy};
+use utils::{
+    map::vec_map::VecMap,
+    outbound::{OutboundPolicy, TrustedDestinations},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BrandScope<'x> {
@@ -137,6 +140,7 @@ impl ResolvedBrand {
         level: BrandLevel,
         parent: Option<Arc<ResolvedBrand>>,
         is_enterprise: bool,
+        trusted: &Arc<TrustedDestinations>,
     ) -> Self {
         let BrandLevel {
             key,
@@ -145,13 +149,14 @@ impl ResolvedBrand {
             policy,
         } = level;
         #[cfg(not(feature = "enterprise"))]
-        let (access, _) = (
+        let (access, _, _) = (
             TextAccess {
                 footer_text: true,
                 cookie_notice: true,
                 links: true,
             },
             policy,
+            trusted,
         );
 
         let links = if !access.links || brand.links.is_empty() {
@@ -307,7 +312,12 @@ impl Server {
                     .caused_by(trc::location!())?
                     .unwrap_or_default();
                 self.cache_brand(
-                    ResolvedBrand::resolve(BrandLevel::global(branding), None, is_enterprise),
+                    ResolvedBrand::resolve(
+                        BrandLevel::global(branding),
+                        None,
+                        is_enterprise,
+                        &self.core.network.tenant_trusted_destinations,
+                    ),
                     generation,
                 )
             }
@@ -341,6 +351,7 @@ impl Server {
                         },
                         Some(parent),
                         is_enterprise,
+                        &self.core.network.tenant_trusted_destinations,
                     ),
                     generation,
                 ))

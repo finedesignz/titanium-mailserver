@@ -223,6 +223,12 @@ impl Security {
             || contains(&self.default_role_ids_group)
             || contains(&self.default_role_ids_admin)
     }
+
+    pub fn has_same_default_roles(&self, other: &Security) -> bool {
+        self.default_role_ids_user == other.default_role_ids_user
+            && self.default_role_ids_group == other.default_role_ids_group
+            && self.default_role_ids_admin == other.default_role_ids_admin
+    }
 }
 
 impl Server {

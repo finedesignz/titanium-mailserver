@@ -8,16 +8,21 @@ use crate::{
     Directories, Directory, UnavailableDirectory,
     backend::{ldap::LdapDirectory, oidc::OpenIdDirectory, sql::SqlDirectory},
 };
+#[cfg(feature = "enterprise")]
+use registry::schema::structs::SystemSettings;
 use registry::schema::{
     prelude::ObjectType,
     structs::{self, Authentication},
 };
 use std::{collections::HashMap, sync::Arc};
 use store::registry::bootstrap::Bootstrap;
+use utils::outbound::TrustedDestinations;
 
 impl Directories {
     pub async fn build(bp: &mut Bootstrap) -> Self {
         let mut directories = HashMap::default();
+        #[cfg(not(feature = "enterprise"))]
+        let trusted = Arc::<TrustedDestinations>::default();
 
         for directory in bp.list_infallible::<structs::Directory>().await {
             let id = directory.id;
@@ -27,7 +32,9 @@ impl Directories {
                 structs::Directory::Sql(directory) => {
                     SqlDirectory::open(directory, &bp.data_store).await
                 }
-                structs::Directory::Oidc(directory) => OpenIdDirectory::open(directory).await,
+                structs::Directory::Oidc(directory) => {
+                    OpenIdDirectory::open(directory, &trusted).await
+                }
             };
 
             let directory = match result {

@@ -18,7 +18,7 @@ use trc::AddContext;
 use types::{acl::Acl, collection::Collection, field::Field};
 use utils::map::bitmap::Bitmap;
 
-const SHARED_COLLECTIONS: [Collection; 4] = [
+pub(super) const SHARED_COLLECTIONS: [Collection; 4] = [
     Collection::Mailbox,
     Collection::Calendar,
     Collection::AddressBook,
@@ -37,6 +37,7 @@ pub trait RevokeAccountGrants: Sync + Send {
         &self,
         account_id: u32,
     ) -> impl Future<Output = trc::Result<AHashSet<u32>>> + Send;
+
 }
 
 impl RevokeAccountGrants for Server {
@@ -64,6 +65,7 @@ impl RevokeAccountGrants for Server {
             .caused_by(trc::location!())?;
         Ok(grantee_ids)
     }
+
 }
 
 async fn owned_grantees(server: &Server, account_id: u32) -> trc::Result<AHashSet<u32>> {

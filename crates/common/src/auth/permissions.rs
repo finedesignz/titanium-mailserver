@@ -206,6 +206,14 @@ impl Default for DefaultPermissions {
                 | Permission::UnlimitedUploads => {
                     default.superuser.push(permission);
                 }
+                Permission::CalendarBookingManageTemplates => {
+                    default.superuser.push(permission);
+                }
+                Permission::SysVideoProviderGet | Permission::SysVideoProviderQuery => {
+                    default.user.push(permission);
+                    default.group.push(permission);
+                    default.superuser.push(permission);
+                }
                 Permission::SysSymmetricKeyDestroy => {}
                 Permission::FetchAnyBlob => {
                     default.superuser.push(permission);
@@ -233,6 +241,8 @@ impl Default for DefaultPermissions {
                         || name.starts_with("sysMailRule")
                         || name.starts_with("sysBlockedSender")
                         || name.starts_with("sysSafeSender")
+                        || name.starts_with("sysBooking")
+                        || name.starts_with("sysPoll")
                         || (name.starts_with("sysSpamTrainingSample") && !name.contains("Create"))
                     {
                         default.user.push(permission);
@@ -256,6 +266,7 @@ impl Default for DefaultPermissions {
                         || name.starts_with("sysExternalReport")
                         || name.starts_with("sysDnsServer")
                         || name.starts_with("sysQueuedMessage")
+                        || name.starts_with("sysVideoProvider")
                     {
                         default.superuser.push(permission);
                     } else {
